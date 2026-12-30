@@ -61,7 +61,7 @@
  * list keeps v1 first, boards save its index). a board that never picked one starts as v2: most
  * of them sold are v2. BOOT goes v2 -> v1 -> v3 and round again, see main.c */
 #define LCD_PROFILES   3
-#define LCD_ORDER      { 1, 0, 2 }
+#define LCD_ORDER      { 0, 1, 2 }   // the Chinese build is for a micro USB board: v1 first
 
 #elif RADAR_DISPLAY == DISPLAY_ST7796_480x320
 /* ESP32-3248S035 (3.5" ST7796), ViewOwl's 480x320 build. runs (2026-10-13): ~8 fps, 24 KB
@@ -221,7 +221,7 @@
  * that. the CYD's three start-ups stay in the build all the same, BOOT in the first seconds goes
  * through them as on the CYD, in case this panel is another */
 #define LCD_PROFILES   3
-#define LCD_ORDER      { 1, 0, 2 }
+#define LCD_ORDER      { 0, 1, 2 }   // the Chinese build is for a micro USB board: v1 first
 #define TOUCH_FT6336   1
 #define FT6336_ADDR    0x38
 #define PIN_I2C_SDA   16

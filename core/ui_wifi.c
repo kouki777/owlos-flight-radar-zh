@@ -63,7 +63,7 @@ void wifi_draw(ui_t *u, canvas_t *cv)
             signal_bars(&lc, 12, y + (NET_H - 14) / 2, a->rssi, now ? C_FOCUS : C_PRIM);
             const int tx = 40, ty = y + (NET_H - FONT_LINE_H(&FONT_MEDIUM)) / 2;
             font_text_clip(&lc, &FONT_MEDIUM, tx, ty, a->ssid, now ? C_FOCUS : C_PRIM, 255, GFX_W - tx - 90);
-            const char *tag = now ? (u->net.wifi ? "JOINED" : "SET") : a->kept ? "SAVED" : a->open ? "OPEN" : NULL;
+            const char *tag = now ? (u->net.wifi ? "已连接" : "已设置") : a->kept ? "已保存" : a->open ? "无密码" : NULL;
             int rx = GFX_W - 14;
             if (!a->open) {
                 lock_mark(&lc, rx - 10, y + (NET_H - 12) / 2, C_DIM);
@@ -72,14 +72,14 @@ void wifi_draw(ui_t *u, canvas_t *cv)
             if (tag) micro_text(&lc, rx - micro_width(tag, 1), y + (NET_H - 5) / 2, tag, now ? C_FOCUS : C_DIM, 235, 1);
         }
         if (!u->net.n_aps) {
-            const char *s = u->net.scan == SCAN_RUNNING ? "LOOKING FOR NETWORKS" : u->net.scan == SCAN_FAILED ?
-                            "COULD NOT LOOK: TRY AGAIN" : "NO NETWORK HEARD";
+            const char *s = u->net.scan == SCAN_RUNNING ? "正在搜索 WiFi" : u->net.scan == SCAN_FAILED ?
+                            "搜索失败，请再试" : "没有搜到 WiFi";
             micro_text(&lc, GFX_W / 2 - micro_width(s, 2) / 2, LIST_Y0 + 40, s, C_DIM, 235, 2);
         }
     }
-    const char *right = u->net.scan == SCAN_RUNNING ? "LOOKING..." : "TAP A NETWORK";
-    page_header(cv, "WIFI", right, C_FOCUS);
-    static const char *const L[2] = { "LOOK AGAIN", "BACK" };
+    const char *right = u->net.scan == SCAN_RUNNING ? "搜索中" : "点一个 WiFi";
+    page_header(cv, "选择 WiFi", right, C_FOCUS);
+    static const char *const L[2] = { "重新搜索", "返回" };
     bar(u, cv, L, 2, -1);
 }
 
@@ -96,7 +96,7 @@ void wifi_act(ui_t *u, int hit, ui_cmd_t *cmd)
     if (a->open || (a->kept && !now)) {                // nothing to type: join it. the one in use: a new password
         cmd->wifi = 1;
         u->view = VIEW_MAIN;
-        toast(u, "JOINING THE WIFI");
+        toast(u, "正在连接 WiFi");
         return;
     }
     u->view = VIEW_KEYS;
@@ -196,10 +196,10 @@ static const char *key_name(const ui_t *u, int c)
 {
     switch (c) {
     case K_SHIFT:   return u->kb_page == 1 ? "abc" : "ABC";
-    case K_RUB:     return "DEL";
+    case K_RUB:     return "删除";
     case K_SIGNS:   return "#+=";
     case K_LETTERS: return "abc";
-    case ' ':       return "SPACE";
+    case ' ':       return "空格";
     default:        return NULL;
     }
 }
@@ -210,9 +210,9 @@ static void field(ui_t *u, canvas_t *cv)
 {
     const int x = 6, w = GFX_W - 12, y = FIELD_Y, h = FIELD_H;
     if (!gfx_touches(cv, y - 12, y + h)) return;
-    const char *above = u->kb_mode == KB_HOME ? "a town, a postcode, or lat lon: 48.9 18.1" :
-                        u->kb_mode == KB_SHIPS ? "a port, a town, or lat lon. HOME: round home" :
-                        u->kb_mode == KB_WATCH ? "callsigns, registrations, hex: EZY12AB, G-EUPT" : u->wifi_ssid;
+    const char *above = u->kb_mode == KB_HOME ? "城市英文名、邮编，或经纬度：35.68 139.76" :
+                        u->kb_mode == KB_SHIPS ? "港口、城市或经纬度；点「我的位置」恢复" :
+                        u->kb_mode == KB_WATCH ? "呼号、注册号或 hex，如 ANA12, JA801A" : u->wifi_ssid;
     font_text_clip(cv, &FONT_SMALL, x + 2, y - 12, above, C_DIM, 235, w - 4);
     chamfer_box(cv, x, y, w, h, C_BG0, 200, C_PRIM, 220);
     int cap;
@@ -240,14 +240,14 @@ static void field(ui_t *u, canvas_t *cv)
     if ((u->now / 500u) & 1) gfx_vline(cv, px + 1, y + 5, y + h - 6, C_FOCUS, 230);   // where the next letter goes
     /* one for each kb_mode (ui.h): KB_SHIPS came later and had none, its page read past the end and showed CANCEL
      * for its heading (a review of 2026-12-12). counted: a mode added without its words stops the build */
-    static const char *const HINT[] = { "PASSWORD", "HOME", "NONE: NOTHING WATCHED", "PORT OR TOWN" };
+    static const char *const HINT[] = { "密码", "地点", "留空就不关注", "港口或城市" };
     _Static_assert(sizeof HINT / sizeof HINT[0] == KB_SHIPS + 1, "a hint for every kb_mode");
     if (!n) micro_text(cv, x + w - 8 - micro_width(HINT[u->kb_mode], 1), y + (h - 5) / 2, HINT[u->kb_mode], C_QUIET, 220, 1);
 }
 
 void keys_draw(ui_t *u, canvas_t *cv)
 {
-    static const char *const HEAD[] = { "WIFI PASSWORD", "HOME", "WATCH", "SHIPS" };   // one each kb_mode, as HINT
+    static const char *const HEAD[] = { "WiFi 密码", "地点", "关注列表", "船舶位置" };   // one each kb_mode, as HINT
     _Static_assert(sizeof HEAD / sizeof HEAD[0] == KB_SHIPS + 1, "a heading for every kb_mode");
     page_header(cv, HEAD[u->kb_mode], NULL, C_FOCUS);
     field(u, cv);
@@ -277,21 +277,21 @@ void keys_draw(ui_t *u, canvas_t *cv)
         }
     }
     if (u->kb_mode == KB_HOME) {
-        static const char *const H[2] = { "CANCEL", "FIND" };
+        static const char *const H[2] = { "取消", "查找" };
         bar(u, cv, H, 2, u->home_text[0] ? 1 : -1);
         return;
     }
     if (u->kb_mode == KB_SHIPS) {
-        static const char *const S[3] = { "HOME", "CANCEL", "FIND" };
+        static const char *const S[3] = { "我的位置", "取消", "查找" };
         bar(u, cv, S, 3, u->home_text[0] ? 2 : -1);
         return;
     }
     if (u->kb_mode == KB_WATCH) {
-        static const char *const W[2] = { "CANCEL", "SAVE" };
+        static const char *const W[2] = { "取消", "保存" };
         bar(u, cv, W, 2, 1);
         return;
     }
-    const char *L[3] = { u->kb_show ? "HIDE" : "SHOW", "CANCEL", "JOIN" };
+    const char *L[3] = { u->kb_show ? "隐藏" : "显示", "取消", "连接" };
     bar(u, cv, L, 3, u->wifi_pass[0] ? 2 : -1);
 }
 
@@ -302,10 +302,10 @@ static int text_bar(ui_t *u, int hit, ui_cmd_t *cmd)
         if (hit == HIT_BAR + 1) { u->view = VIEW_SETUP; return 1; }
         if (hit == HIT_BAR + 0) u->home_text[0] = 0;   // "": round home again
         else if (hit != HIT_BAR + 2) return 0;
-        else if (!u->home_text[0]) { toast(u, "TYPE A PORT, OR LAT LON"); return 1; }
+        else if (!u->home_text[0]) { toast(u, "请输入港口或经纬度"); return 1; }
         cmd->ships = 1;
         u->view = VIEW_SETUP;
-        toast(u, u->home_text[0] ? "LOOKING FOR IT" : "SHIPS ROUND HOME");
+        toast(u, u->home_text[0] ? "正在查找" : "船舶以我的位置为中心");
         return 1;
     }
     if (hit == HIT_BAR + 0) { u->view = VIEW_SETUP; return 1; }
@@ -313,13 +313,13 @@ static int text_bar(ui_t *u, int hit, ui_cmd_t *cmd)
     if (u->kb_mode == KB_WATCH) {                      // empty is fine: nothing watched
         cmd->watch = 1;
         u->view = VIEW_SETUP;
-        toast(u, u->watch_text[0] ? "WATCH LIST SAVED" : "NOTHING WATCHED");
+        toast(u, u->watch_text[0] ? "关注列表已保存" : "没有关注的飞机");
         return 1;
     }
-    if (!u->home_text[0]) { toast(u, "TYPE A TOWN, OR LAT LON"); return 1; }
+    if (!u->home_text[0]) { toast(u, "请输入城市或经纬度"); return 1; }
     cmd->home = 1;                                     // the firmware says what it found
     u->view = VIEW_SETUP;
-    toast(u, "LOOKING FOR IT");
+    toast(u, "正在查找");
     return 1;
 }
 
@@ -333,10 +333,10 @@ void keys_act(ui_t *u, int hit, ui_cmd_t *cmd)
         return;
     }
     if (hit == HIT_BAR + 2) {
-        if (!u->wifi_pass[0]) { toast(u, "TYPE THE PASSWORD"); return; }
+        if (!u->wifi_pass[0]) { toast(u, "请输入密码"); return; }
         cmd->wifi = 1;
         u->view = VIEW_MAIN;
-        toast(u, "JOINING THE WIFI");
+        toast(u, "正在连接 WiFi");
         return;
     }
     if (hit < HIT_KEY || hit >= HIT_KEY + 40) return;

@@ -59,15 +59,15 @@
 /* the servers: which of net_t's it is (-1 none yet), how often it is asked (0: only while its app is open) */
 enum { S_LOL, S_FI, S_OSM, S_METEO, S_AIS, S_SITE, NSRC };
 static const struct { const char *name; int8_t net; uint32_t every; } SRC[NSRC] = {
-    { "ADSB.LOL", NSRC_LOL, 5000u }, { "ADSB.FI", NSRC_FI, 5000u }, { "OSM TILES", NSRC_OSM, 0u },
-    { "OPEN-METEO", NSRC_METEO, 1800000u }, { "OPEN WATERS", NSRC_SEA, 0u }, { "OUR SITE", NSRC_SITE, 43200000u },
+    { "ADSB.LOL", NSRC_LOL, 5000u }, { "ADSB.FI", NSRC_FI, 5000u }, { "OSM 地图", NSRC_OSM, 0u },
+    { "OPEN-METEO", NSRC_METEO, 1800000u }, { "OpenWaters", NSRC_SEA, 0u }, { "项目网站", NSRC_SITE, 43200000u },
 };
 
 /* the apps: their side and row, the server each lives on (-1: on the board itself, then what it says instead) */
 enum { A_RADAR, A_SKY, A_WEATHER, A_SHIPS, A_SCAN, A_MAP, NAPPS };
 static const struct { const char *name; uint8_t left, row; int8_t src; const char *from; } APP[NAPPS] = {
-    { "RADAR", 1, 0, S_LOL, NULL }, { "SKY", 0, 1, -1, "ON BOARD" }, { "WEATHER", 0, 0, S_METEO, NULL },
-    { "SHIPS", 0, 2, S_AIS, NULL }, { "WIFI SCAN", 1, 2, -1, RADAR_AIR_LISTEN ? "OWN RADIO" : "ITS C6 RADIO" }, { "MAP", 1, 1, S_OSM, NULL },
+    { "雷达", 1, 0, S_LOL, NULL }, { "星空", 0, 1, -1, "本机计算" }, { "天气", 0, 0, S_METEO, NULL },
+    { "船舶", 0, 2, S_AIS, NULL }, { "无线扫描", 1, 2, -1, RADAR_AIR_LISTEN ? "本机天线" : "C6 天线" }, { "地图", 1, 1, S_OSM, NULL },
 };
 
 /* the round glass has four of them, a chronograph's dials round the owl: SKY at twelve o'clock, RADAR at nine, WEATHER
@@ -90,7 +90,7 @@ static struct {
     float rs;                        /* the round glass: a dial's radius */
     struct { float x, y, cx, cy, pic, lit; } t[NAPPS];
     const font_t *fn;                /* the tiles' names and the owl's: phi times the small words, near enough */
-    char board[12];
+    char board[24];
 } L;
 /* the desk's picture: the tiles' lines, the spiral and the ellipse, the dust, the specks, the compass's ticks. 9 KB,
  * made when the desk comes up and let go when an app takes the screen (desk_frame). held for good they were 9 KB
@@ -144,7 +144,7 @@ static int in_tile(float x, float y, int i, float mg)
 // baseline, and the name's over it
 #if !RADAR_ROUND                                      /* the round glass has them at twelve */
 static float sum_base(void) { return L.cy + L.eb - 5.0f * L.k; }
-static float name_base(void) { return sum_base() - 3.0f * L.k - (float)FONT_ASCENT(DESK_FS); }
+static float name_base(void) { return sum_base() - 3.0f * L.k - (float)FONT_ASCENT(DESK_FS) - 2.0f; }
 #endif
 
 // the spiral, phi times further out a quarter turn, narrowed by sx_end at its top so it stays clear of the tiles
@@ -289,7 +289,7 @@ static void fit_lines(void)
     if (!top) return;
     fit_t *const mid = top + FITS, *const bot = mid + FITS;
     const float k = L.k;
-    const float half = fmaxf((float)font_width(L.fn, "OWLOS"), (float)font_width(DESK_FS, "6 FAILING")) / 2 + 2 * k;
+    const float half = fmaxf((float)font_width(L.fn, "飞机雷达"), (float)font_width(DESK_FS, "6 个出错")) / 2 + 2 * k;
     s_text.x0 = L.cx - half;
     s_text.x1 = L.cx + half;
     s_text.y0 = name_base() - (float)FONT_ASCENT(L.fn);
@@ -595,10 +595,10 @@ static struct {
     int np;
     float pkm[SKY_MAX], pang[SKY_MAX];
     int has_wx, wx_kind, wx_night;
-    char said[NAPPS][20], sum[28], sum_short[20];
+    char said[NAPPS][40], sum[56], sum_short[40];
     uint32_t sum_c;
     uint32_t ramp[128];              /* the drawn pictures' light, 0..127, in this theme */
-    char up[16], in[12], out[12], clock[16];
+    char up[32], in[24], out[24], clock[32];
 } F;
 
 static float glow_after(float s) { if (s < 0 || s >= 1.2f) return 0; const float q = 1.0f - s / 1.2f; return q * q; }
@@ -657,15 +657,15 @@ static void src_text(const ui_t *u, int s, char *b, int sz)
 {
     const int st = F.st[s];
     const nsrc_t *q = SRC[s].net >= 0 ? &u->net.src[SRC[s].net] : NULL;
-    if (st == ST_NONE) snprintf(b, (size_t)sz, "NOT BUILT");
-    else if (st == ST_NOWIFI) snprintf(b, (size_t)sz, "NO WIFI");
-    else if (st == ST_STANDBY) snprintf(b, (size_t)sz, "STANDBY");
-    else if (st == ST_IDLE) snprintf(b, (size_t)sz, "ON DEMAND");
-    else if (!q->at) snprintf(b, (size_t)sz, "ASKING");
-    else if (q->http == 429) snprintf(b, (size_t)sz, "429 RETRY");
-    else if (q->http == 0) snprintf(b, (size_t)sz, "NO ANSWER");
-    else if (q->http != 200) snprintf(b, (size_t)sz, "HTTP %d", q->http);
-    else snprintf(b, (size_t)sz, "200 \xC2\xB7 %u.%u S", (unsigned)(q->ms / 1000u), (unsigned)(q->ms / 100u % 10u));
+    if (st == ST_NONE) snprintf(b, (size_t)sz, "未内置");
+    else if (st == ST_NOWIFI) snprintf(b, (size_t)sz, "没有 WiFi");
+    else if (st == ST_STANDBY) snprintf(b, (size_t)sz, "待命");
+    else if (st == ST_IDLE) snprintf(b, (size_t)sz, "点开加载");
+    else if (!q->at) snprintf(b, (size_t)sz, "请求中");
+    else if (q->http == 429) snprintf(b, (size_t)sz, "稍后重试");
+    else if (q->http == 0) snprintf(b, (size_t)sz, "没有回应");
+    else if (q->http != 200) snprintf(b, (size_t)sz, "错误 %d", q->http);
+    else snprintf(b, (size_t)sz, "正常 \xC2\xB7 %u.%u 秒", (unsigned)(q->ms / 1000u), (unsigned)(q->ms / 100u % 10u));
 }
 
 static void look_at(ui_t *u, float x, float y)
@@ -712,8 +712,8 @@ static void bytes_text(uint32_t b, char *out, int sz)
 static void up_text(uint32_t ms, int long_form, char *out, int sz)
 {
     const uint32_t m = ms / 60000u, h = m / 60u, d = h / 24u;
-    if (d) snprintf(out, (size_t)sz, long_form ? "%u D %u H" : "%uD%uH", (unsigned)d, (unsigned)(h % 24u));
-    else snprintf(out, (size_t)sz, long_form ? "%u H %u MIN" : "%u:%02u", (unsigned)h, (unsigned)(m % 60u));
+    if (d) snprintf(out, (size_t)sz, long_form ? "%u 天 %u 时" : "%u天%u时", (unsigned)d, (unsigned)(h % 24u));
+    else snprintf(out, (size_t)sz, long_form ? "%u 时 %u 分" : "%u:%02u", (unsigned)h, (unsigned)(m % 60u));
 }
 
 static void card_frame(const ui_t *u);
@@ -830,7 +830,7 @@ void desk_frame(ui_t *u)
 
     F.has_wx = u->wx != NULL;
     F.wx_night = F.sky && F.sun_el < -2.0f;
-    char temp[8] = "";
+    char temp[16] = "";
     if (F.has_wx) {
         F.wx_kind = u->wx->now_kind < WX_KINDS ? u->wx->now_kind : WX_CLOUDY;
         const int t10 = u->wx->now_t10;
@@ -838,29 +838,29 @@ void desk_frame(ui_t *u)
         snprintf(temp, sizeof temp, "%d\xC2\xB0", (int)lroundf(t));
     }
     // what each tile says, and the owl in a word how its servers are
-    static const char *const KIND[WX_KINDS] = { "CLEAR", "PARTLY", "CLOUDS", "FOG", "DRIZZLE", "RAIN", "SNOW", "STORM" };
+    static const char *const KIND[WX_KINDS] = { "晴", "多云", "阴", "雾", "毛毛雨", "雨", "雪", "雷暴" };
     int fail = 0, slow = 0;
     for (int i = 0; i < NAPPS; i++) {
         const int s = F.tsrc[i], st = F.tst[i];
         const nsrc_t *q = s >= 0 && SRC[s].net >= 0 ? &u->net.src[SRC[s].net] : NULL;
         const int got = (st == ST_OK || st == ST_SLOW) && q && q->at && q->http == 200;
         if (i == A_SKY) {
-            if (F.sky) snprintf(F.said[i], sizeof F.said[i], "MOON %d%%", (int)lroundf((1.0f - cosf(F.moon_ph * 2.0f * PI_F)) * 50.0f));
-            else snprintf(F.said[i], sizeof F.said[i], "NO CLOCK");
-        } else if (i == A_SCAN) snprintf(F.said[i], sizeof F.said[i], RADAR_AIR_LISTEN ? "OFF TILL OPENED" : "CANNOT LISTEN");
-        else if (got && i == A_RADAR) snprintf(F.said[i], sizeof F.said[i], "%d PLANES", F.np);
+            if (F.sky) snprintf(F.said[i], sizeof F.said[i], "月亮 %d%%", (int)lroundf((1.0f - cosf(F.moon_ph * 2.0f * PI_F)) * 50.0f));
+            else snprintf(F.said[i], sizeof F.said[i], "还没对时");
+        } else if (i == A_SCAN) snprintf(F.said[i], sizeof F.said[i], RADAR_AIR_LISTEN ? "点开启动" : "不支持");
+        else if (got && i == A_RADAR) snprintf(F.said[i], sizeof F.said[i], "%d 架飞机", F.np);
 #if DESK_SQUARE
-        else if (got && i == A_SHIPS) snprintf(F.said[i], sizeof F.said[i], "%d SHIPS", sea_count(u));
+        else if (got && i == A_SHIPS) snprintf(F.said[i], sizeof F.said[i], "%d 艘船", sea_count(u));
 #endif
         else if (got && i == A_WEATHER && F.has_wx) snprintf(F.said[i], sizeof F.said[i], "%s %s", temp, KIND[F.wx_kind]);
         else src_text(u, s, F.said[i], sizeof F.said[i]);
         if (s >= 0 && st == ST_FAIL && app_on(i)) fail++;
         if (s >= 0 && st == ST_SLOW && app_on(i)) slow++;
     }
-    if (!u->net.wifi) { snprintf(F.sum, sizeof F.sum, "NO WIFI"); snprintf(F.sum_short, sizeof F.sum_short, "NO WIFI"); F.sum_c = C_ALARM; }
-    else if (fail) { snprintf(F.sum, sizeof F.sum, "%d NOT ANSWERING", fail); snprintf(F.sum_short, sizeof F.sum_short, "%d FAILING", fail); F.sum_c = C_ALARM; }
-    else if (slow) { snprintf(F.sum, sizeof F.sum, "%d SLOW", slow); snprintf(F.sum_short, sizeof F.sum_short, "%d SLOW", slow); F.sum_c = C_LOW; }
-    else { snprintf(F.sum, sizeof F.sum, "ALL ANSWERING"); snprintf(F.sum_short, sizeof F.sum_short, "ALL OK"); F.sum_c = C_PRIM; }
+    if (!u->net.wifi) { snprintf(F.sum, sizeof F.sum, "没有 WiFi"); snprintf(F.sum_short, sizeof F.sum_short, "没有 WiFi"); F.sum_c = C_ALARM; }
+    else if (fail) { snprintf(F.sum, sizeof F.sum, "%d 个没有回应", fail); snprintf(F.sum_short, sizeof F.sum_short, "%d 个出错", fail); F.sum_c = C_ALARM; }
+    else if (slow) { snprintf(F.sum, sizeof F.sum, "%d 个较慢", slow); snprintf(F.sum_short, sizeof F.sum_short, "%d 个较慢", slow); F.sum_c = C_LOW; }
+    else { snprintf(F.sum, sizeof F.sum, "全部正常"); snprintf(F.sum_short, sizeof F.sum_short, "全部正常"); F.sum_c = C_PRIM; }
     // the drawn pictures as light in this theme: cool light in its instrument colour, the hottest towards its white
     for (int v = 0; v < 128; v++) {
         const float l = (float)v / 127.0f, hot = clampf((l - 0.7f) / 0.3f, 0, 1) * 0.8f;
@@ -1573,7 +1573,7 @@ static void d_tiles(const ui_t *u, canvas_t *cv)
         canvas_t in;
         if (gfx_sub(cv, (int)ptop, (int)pbot + 1, &in)) pic(u, &in, i, x, (ptop + pbot) / 2, ps, A);
         const uint32_t amber = quiet && !pressed ? gfx_mix(BRAND, C_PANEL, 97) : BRAND;
-        char said[20];
+        char said[40];
         if (i == A_SKY) snprintf(said, sizeof said, "%.5s", F.clock);   // SKY at twelve says the hour: no UTC, no room
         else snprintf(said, sizeof said, "%s", F.said[i]);
         const float room = dial_room(sb - y);
@@ -1647,14 +1647,14 @@ static void d_tiles(const ui_t *u, canvas_t *cv)
         // the frame's inner side leans in towards its bottom cut, 5 k by the last line: the words keep 5 k off it there
         const float tx = left ? px + ps / 2 + 4 * k : x + 10 * k, room = (left ? x + w - 9 * k : px - ps / 2) - tx;
         const font_t *fn = font_width(L.fn, APP[i].name) > (int)room ? fs : L.fn;
-        const float block = (float)(FONT_LINE_H(L.fn) + 2 * FONT_LINE_H(fs)) + 4 * k, top = L.t[i].cy - block / 2;
+        const float block = (float)(FONT_LINE_H(L.fn) + 2 * FONT_LINE_H(fs)) + 4 * k + 4.0f, top = L.t[i].cy - block / 2;
         const int A = (int)(255 * vis);
         text_at(cv, fn, tx, top + (float)FONT_ASCENT(L.fn), APP[i].name, pressed ? C_FOCUS : C_PRIM, A, -1);
         const uint32_t amber = quiet && !pressed ? gfx_mix(BRAND, C_PANEL, 97) : BRAND;
         const char *from = F.tsrc[i] >= 0 ? SRC[F.tsrc[i]].name : APP[i].from, *two = strchr(from, ' ');
-        const float fb = top + (float)FONT_LINE_H(L.fn) + 2 * k + (float)FONT_ASCENT(fs);
+        const float fb = top + (float)FONT_LINE_H(L.fn) + 2 * k + 1.0f + (float)FONT_ASCENT(fs);
         if (two && font_width(fs, from) > (int)room) {  // OPEN WATERS on the 2.8": half a space, or it ran into the ship
-            char one[12];
+            char one[24];
             snprintf(one, sizeof one, "%.*s", (int)(two - from), from);
             text_at(cv, fs, tx, fb, one, amber, A, -1);
             text_at(cv, fs, tx + (float)font_width(fs, one) + 3 * k, fb, two + 1, amber, A, -1);
@@ -1662,7 +1662,7 @@ static void d_tiles(const ui_t *u, canvas_t *cv)
             text_at(cv, fs, tx, fb, from, amber, A, -1);
         }
         int warn = failing || st == ST_SLOW;
-        char said[20];
+        char said[40];
         snprintf(said, sizeof said, "%s", F.said[i]);
         if (font_width(fs, said) > (int)room) {        // what does not fit is cut to its first word
             char *sp = strchr(said, ' ');
@@ -1670,7 +1670,7 @@ static void d_tiles(const ui_t *u, canvas_t *cv)
         }
         // the words before the sign: where both do not fit the sign goes, the tile's frame says it too
         if (warn && (float)font_width(fs, said) + (float)FONT_ASCENT(fs) * 1.6f > room) warn = 0;
-        const float sb = top + (float)(FONT_LINE_H(L.fn) + FONT_LINE_H(fs)) + 4 * k + (float)FONT_ASCENT(fs);
+        const float sb = top + (float)(FONT_LINE_H(L.fn) + FONT_LINE_H(fs)) + 4 * k + 3.0f + (float)FONT_ASCENT(fs);
         text_at(cv, fs, tx, sb, said, amber, A, -1);
         if (warn) {
             const float r = (float)FONT_ASCENT(fs) * 0.5f;
@@ -1758,7 +1758,7 @@ static void d_hub(const ui_t *u, canvas_t *cv)
     }
 #if !RADAR_ROUND                                       /* the round glass says how they are at twelve (d_bar) */
     // its name under it, and in a word how its servers are
-    text_at(cv, L.fn, x, name_base(), "OWLOS", BRAND, V, 0);
+    text_at(cv, L.fn, x, name_base(), "飞机雷达", BRAND, V, 0);
     const float room = fminf(L.sum_room, 2 * (x - (L.t[A_SCAN].x + L.tw)) - 6 * k);   // between the bottom tiles and their lines
     text_at(cv, &FONT_SMALL, x, sum_base(), font_width(&FONT_SMALL, F.sum) > (int)room ? F.sum_short : F.sum, F.sum_c, V, 0);
 #endif
@@ -1864,7 +1864,7 @@ static void d_bar(const ui_t *u, canvas_t *cv)
     if (pressed) gfx_glow(cv, gx, gy, 10 * k, edge, 150);
     gear(cv, gx, gy, 6 * k, pressed ? C_FOCUS : edge, C_BG0);
     const font_t *f = GFX_H >= 320 ? &FONT_MEDIUM : &FONT_SMALL;
-    const char *key[5] = { "", "", "UP ", "IN ", "OUT " };
+    const char *key[5] = { "", "", "开机 ", "收 ", "发 " };
     const char *val[5] = { ui_version ? ui_version : "?", L.board, F.up, F.in, F.out };
     const uint32_t name = edge, value = BRAND, line = gfx_mix(edge, C_PANEL, 140);
     const int ty = (L.bar - FONT_LINE_H(f)) / 2, slash = font_width(f, " / "), x_in = (int)(x0 + 5 * k);
@@ -1909,43 +1909,43 @@ static void three(char *b, int sz, float deg) { snprintf(b, (size_t)sz, "%03d\xC
 
 static int card_of(const ui_t *u, card_t *c)
 {
-    char t[24];
+    char t[48];
     memset(c, 0, sizeof *c);
     switch (u->desk.card) {
     case DC_HUB:
-        c->title = "THIS BOARD";
-        row(c, "BOARD", C_PRIM, "%s", L.board);
-        row(c, "VERSION", C_PRIM, "%s", ui_version ? ui_version : "?");
+        c->title = "本机";
+        row(c, "板子", C_PRIM, "%s 寸", L.board);
+        row(c, "版本", C_PRIM, "%s", ui_version ? ui_version : "?");
         up_text(F.now, 1, t, sizeof t);
-        row(c, "UP", C_PRIM, "%s", t);
-        if (F.bars) row(c, "WIFI", C_PRIM, "%d OF 4", F.bars);
-        else row(c, "WIFI", C_ALARM, "NONE");
-        if (u->net.rssi) row(c, "SIGNAL", C_PRIM, "%d DBM", u->net.rssi);
+        row(c, "已开机", C_PRIM, "%s", t);
+        if (F.bars) row(c, "WiFi", C_PRIM, "%d 格，共 4 格", F.bars);
+        else row(c, "WiFi", C_ALARM, "没有");
+        if (u->net.rssi) row(c, "信号", C_PRIM, "%d dBm", u->net.rssi);
         src_text(u, S_SITE, t, sizeof t);
-        row(c, "OUR SITE", st_colour(F.st[S_SITE]), "%s", t);
+        row(c, "项目网站", st_colour(F.st[S_SITE]), "%s", t);
         c->swatches = 1;
         break;
     case DC_SUN:
-        c->title = "THE SUN";
+        c->title = "太阳";
         three(t, sizeof t, F.sun_az);
-        row(c, "BEARING", C_PRIM, "%s", t);
-        row(c, "HEIGHT", F.sun_el > -1.0f ? C_PRIM : C_DIM, "%d\xC2\xB0", (int)lroundf(F.sun_el));
+        row(c, "方位", C_PRIM, "%s", t);
+        row(c, "高度角", F.sun_el > -1.0f ? C_PRIM : C_DIM, "%d\xC2\xB0", (int)lroundf(F.sun_el));
         break;
     case DC_MOON:
-        c->title = "THE MOON";
+        c->title = "月亮";
         three(t, sizeof t, F.moon_az);
-        row(c, "BEARING", C_PRIM, "%s", t);
-        row(c, "HEIGHT", F.moon_el > 0 ? C_PRIM : C_DIM, "%d\xC2\xB0", (int)lroundf(F.moon_el));
-        row(c, "LIT", C_PRIM, "%d%%", (int)lroundf((1.0f - cosf(F.moon_ph * 2.0f * PI_F)) * 50.0f));
-        row(c, "GOING", C_PRIM, "%s", F.moon_ph < 0.5f ? "TO FULL" : "TO NEW");
+        row(c, "方位", C_PRIM, "%s", t);
+        row(c, "高度角", F.moon_el > 0 ? C_PRIM : C_DIM, "%d\xC2\xB0", (int)lroundf(F.moon_el));
+        row(c, "亮面", C_PRIM, "%d%%", (int)lroundf((1.0f - cosf(F.moon_ph * 2.0f * PI_F)) * 50.0f));
+        row(c, "变化", C_PRIM, "%s", F.moon_ph < 0.5f ? "渐圆" : "渐缺");
         break;
     case DC_UP: {                                      // the gold: what it measures, and how far it has got
-        static const char *const WHEN[4] = { "A MINUTE", "AN HOUR", "A DAY", "A WEEK" };
-        static const char *const WHERE[4] = { "AT THE OWL", "HALF WAY OUT", "THE ELLIPSE", "ALL ROUND" };
+        static const char *const WHEN[4] = { "一分钟", "一小时", "一天", "一周" };
+        static const char *const WHERE[4] = { "到猫头鹰", "走到一半", "到椭圆", "转满一圈" };
         static const uint32_t S[4] = { 60u, 3600u, 86400u, 604800u };
-        c->title = "TIME UP";
+        c->title = "开机时长";
         up_text(F.now, 1, t, sizeof t);
-        row(c, "UP", C_FOCUS, "%s", t);
+        row(c, "已开机", C_FOCUS, "%s", t);
         for (int i = 0; i < 4; i++) row(c, WHEN[i], F.now / 1000u >= S[i] ? BRAND : C_QUIET, "%s", WHERE[i]);
         break;
     }
@@ -2182,7 +2182,7 @@ void desk_map_ships(ui_t *u, ui_cmd_t *cmd)
     u->sel = 0;                                        // the one picked goes with what it was one of
     u->sea_sel = 0;
     cmd->refetch = 1;                                  // asked for at once
-    toast(u, u->sea_on ? "SHIPS" : "PLANES");
+    toast(u, u->sea_on ? "船舶" : "飞机");
 }
 
 void desk_map_style(ui_t *u, ui_cmd_t *cmd)
@@ -2627,7 +2627,7 @@ static void pd_tile(canvas_t *cv, int i, int on)
     const char *from = F.tsrc[i] >= 0 ? SRC[F.tsrc[i]].name : APP[i].from, *two = strchr(from, ' ');
     const float fb = top + (float)FONT_LINE_H(L.fn) + 2 * k + (float)FONT_ASCENT(fs);
     if (two && font_width(fs, from) > (int)room) {     // OPEN WATERS: half a space, or its first word only
-        char one[12];
+        char one[24];
         snprintf(one, sizeof one, "%.*s", (int)(two - from), from);
         const float w2 = (float)(font_width(fs, one) + font_width(fs, two + 1)) + 2.0f;
         text_at(cv, fs, tx, fb, one, P_DARK, 255, -1);
@@ -2641,7 +2641,7 @@ static void pd_tile(canvas_t *cv, int i, int on)
     cv->soft = 0;
     if (i == A_RADAR) pd_planes(cv, px, L.t[i].cy, PD_PS);
     int warn = fails || st == ST_SLOW;
-    char said[24];
+    char said[48];
     snprintf(said, sizeof said, "%s", F.said[i]);
     pd_cut(fs, said, room);
     if (warn && (float)font_width(fs, said) + 14.0f > room) warn = 0;   // the line and the frame say it then
@@ -2745,7 +2745,7 @@ static void pd_bar(canvas_t *cv)
     if (!gfx_touches(cv, 0, L.bar)) return;
     const float k = L.k, x0 = roundf(3 * k), x1 = DESK_W - roundf(3 * k);
     const font_t *f = DESK_FS;
-    const char *key[5] = { "", "", "UP ", "IN ", "OUT " };
+    const char *key[5] = { "", "", "开机 ", "收 ", "发 " };
     const char *val[5] = { ui_version ? ui_version : "?", L.board, F.up, F.in, F.out };
     const int ty = (L.bar - FONT_LINE_H(f)) / 2 + 1, slash = font_width(f, " / ");
     const float wx = x1 - 14 * k;
@@ -2853,9 +2853,9 @@ void desk_paper(ui_t *u, canvas_t *cv)
     for (int i = 0; i < NAPPS; i++) pd_tile(cv, i, i == fi);
     const float nb = name_base(), sb = sum_base(), room = fminf(L.sum_room, 2 * (L.cx - (L.t[A_SCAN].x + L.tw)) - 6 * k);
     const char *sum = font_width(DESK_FS, F.sum) > (int)room ? F.sum_short : F.sum;
-    const float half = (float)(font_width(L.fn, "OWLOS") > font_width(DESK_FS, sum) ? font_width(L.fn, "OWLOS") : font_width(DESK_FS, sum)) / 2 + 9.0f;
+    const float half = (float)(font_width(L.fn, "飞机雷达") > font_width(DESK_FS, sum) ? font_width(L.fn, "飞机雷达") : font_width(DESK_FS, sum)) / 2 + 9.0f;
     pd_plate(cv, nb - (float)FONT_ASCENT(L.fn) - 6.0f, sb + 5.0f, half);
-    text_at(cv, L.fn, L.cx, nb, "OWLOS", P_BLACK, 255, 0);
+    text_at(cv, L.fn, L.cx, nb, "飞机雷达", P_BLACK, 255, 0);
     cv->soft = 0;                                      // the owl and what the desk says: black and white, crisp
     pd_owl(u, cv);
     text_at(cv, DESK_FS, L.cx, sb, sum, P_BLACK, 255, 0);

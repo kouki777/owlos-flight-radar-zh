@@ -24,7 +24,7 @@ static void make_ground(ui_t *u)
         char path[128], url[128], cmd[512];
         snprintf(path, sizeof path, "tiles/%d_%ld_%ld.png", t->z, (long)t->x, (long)t->y);
         FILE *f = fopen(path, "rb");
-        if (!f && map_url(t, url, sizeof url)) {
+        if (0) {
             snprintf(cmd, sizeof cmd, "curl -s -f -A \"OWLOS-Flight-Radar-preview/0.2 (+https://github.com/KirinDenis/OWLOS-FLIGHT-RADAR)\" -o %s %s", path, url);
             if (system(cmd) == 0) printf("  fetched %s\n", url);
             f = fopen(path, "rb");

@@ -69,11 +69,11 @@ typedef struct {
 } fr_cfg_t;
 
 #define FR_CFG_VERSION 4
-/* where a new board looks till it gets a home: New York's harbour, 5 km round it. ships and planes at any hour, and the 24
- * ships a board keeps fill the map there. it was Trencin up to 0.17, which has no sea */
-#define FIRST_LAT   40.67f
-#define FIRST_LON   (-74.05f)
-#define FIRST_RANGE 5.0f
+/* where a new board looks till it gets a home: the Chinese build starts at Tokyo station, 30 km round it, the bay and
+ * Haneda in it. (OWLOS: New York's harbour, 5 km) */
+#define FIRST_LAT   35.68f
+#define FIRST_LON   139.77f
+#define FIRST_RANGE 30.0f
 void fr_cfg_defaults(fr_cfg_t *c);
 /* c has another home than was: the first one's 5 km are the harbour's, a home of the person's own starts at 50 */
 void fr_cfg_moved(const fr_cfg_t *was, fr_cfg_t *c);
@@ -251,7 +251,7 @@ typedef struct {
     float    cal_err;
     int      cal_wait;
     uint32_t toast_until;
-    char     toast[40];
+    char     toast[96];   /* Chinese: three bytes a character */
     uint32_t menu_until;   /* round glass: the HUE LIST SET row shows till then */
     uint8_t  panel_open;   /* the square map: the panel slid in over it (the three dots) */
     uint8_t  bare;         /* the radar without its panel, the scope in the middle (its three dots). the firmware keeps it */

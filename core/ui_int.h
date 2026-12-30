@@ -340,7 +340,7 @@ void  home_coords(const ui_t *u, char *buf, int sz);
 /* the nearest planes. a wide panel: a row of the bigger letters, with each one's height (and its
  * type, where there is room for it) between its name and how far it is, under a line that says which
  * column is what */
-#define NEAR_Y0 (PANEL_WIDE ? 89 : 72)
+#define NEAR_Y0 (PANEL_WIDE ? 89 : 82)
 #define NEAR_H  (PANEL_WIDE ? WIDE_ROW : 15)
 #define NEAR_N  (PANEL_WIDE ? (BTN_Y - 4 - NEAR_Y0) / NEAR_H : 6 + (GFX_H - 240) / NEAR_H)   /* a taller screen lists more */
 #define NEAR_TYPE (TX2 - TX >= 200)            /* the type fits in too */
@@ -349,7 +349,7 @@ void  home_coords(const ui_t *u, char *buf, int sz);
 #define NEAR_TYPE_X (TX2 - 102)
 /* the picked plane's rows: on a wide panel the bigger letters */
 #define PROW_H    (PANEL_WIDE ? WIDE_PROW : 13)
-#define PROW_KEY  (PANEL_WIDE ? 36 : 20)
+#define PROW_KEY  (PANEL_WIDE ? 36 : 23)
 void  panel_title(const ui_t *u, canvas_t *cv, const char *title, const char *right);
 int   panel_row(canvas_t *cv, int y, const char *key, const char *value, uint32_t c);   /* a row: its key and value; the y under it */
 void  fit_words(const font_t *f, const char *s, int w, char *out, int sz);
@@ -383,7 +383,7 @@ void ships_open(ui_t *u);                           /* SET's SHIPS AT: the keybo
 #endif
 #if UI_DESK
 /* the desk's SKY (ui_dome.c): a page of its own, the sky over home as a round chart, and a panel (the round glass: a card) */
-#define DOME_LIST_Y0 (PANEL_WIDE ? 78 : 67)          /* its panel's list of what is up now: the first row, a row */
+#define DOME_LIST_Y0 (PANEL_WIDE ? 78 : 75)          /* its panel's list of what is up now: the first row, a row */
 #define DOME_LIST_H  (PANEL_WIDE ? WIDE_ROW : 15)
 void civil_date(int64_t days, int *y, int *m, int *d);   /* the calendar's day from the days since 1970 */
 void dome_frame(ui_t *u);                           /* once a frame: shown, the sky worked out now and then; else let go */
@@ -619,8 +619,8 @@ static inline int ui_pressing(const ui_t *u)
 /* the HUD's small words on an app's screen: the 3x5 pixel font; on the desk's 3.5" (its pixels finer, the pixel font
  * hard to read there) the smooth small one, as the desk's. y is where the pixel font's top would be: the smooth one
  * on the same middle. not in this strip: nothing drawn and 0 back, no letters looked up for nothing */
-#define HUD_ROW (HUD_BIG ? 12 : 7)                   /* a line of them under another */
-#define HUD_H   (HUD_BIG ? 10 : 6)                   /* how tall a line of them stands */
+#define HUD_ROW (HUD_BIG ? 12 : 11)                   /* a line of them under another */
+#define HUD_H   (HUD_BIG ? 10 : 9)                   /* how tall a line of them stands */
 static inline int hud_width(const char *s) { return HUD_BIG ? font_width(&FONT_SMALL, s) : micro_width(s, 1); }
 static inline int hud_text(canvas_t *cv, int x, int y, const char *s, uint32_t c, int a)
 {

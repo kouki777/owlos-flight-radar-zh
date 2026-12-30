@@ -26,8 +26,8 @@ static uint32_t t_ms;
 static const char *g_dir;
 static char    json[32768];
 
-#define HOME_LAT 48.8945f              // Trencin: the shots' home, the tiles beside this file are its own
-#define HOME_LON 18.0444f
+#define HOME_LAT 35.68f              // Trencin: the shots' home, the tiles beside this file are its own
+#define HOME_LON 139.77f
 
 // the sky moves on: an answer every 5 s, like the firmware asks
 static void fly(int seconds)
@@ -45,7 +45,9 @@ static void fly(int seconds)
     }
 }
 
+#ifndef STRIP
 #define STRIP 24
+#endif
 static uint32_t strip_px[GFX_PW * STRIP];
 static uint16_t frame565[GFX_PW * GFX_PH];
 #if RADAR_EPAPER
@@ -947,6 +949,75 @@ static void desk_shots(void)
 #endif
 #endif
 
+/* every page of the 2.8" in Chinese, opened directly */
+static void zh_shots(void)
+{
+    static weather_t w;
+    static const struct { const char *was, *is, *type; } FL[] = { { "OWL77H", "ANA87", "B77W" }, { "OWL205", "JAL513", "B738" }, { "OWL310", "CES539", "A21N" },
+        { "OWL501", "SKY712", "B738" }, { "OWL620", "UAL837", "B789" }, { "OWL101", "APJ122", "A320" }, { "OWL412", "CPA548", "A333" }, { "OWL733", "THA640", "A359" } };
+    const uint32_t utc = 1798453200u;                  // 2026-12-28 10:20 UTC
+    char n[64];
+    stormy_day(&w, utc);
+    w.utc_min = 540;
+    ui.cfg.range = 30; ui.net.demo = 0; ui.net.configured = ui.net.wifi = 1; ui.net.rssi = -58;
+    snprintf(ui.net.ssid, sizeof ui.net.ssid, "HomeNet"); snprintf(ui.net.ip, sizeof ui.net.ip, "192.168.0.100"); snprintf(ui.net.server, sizeof ui.net.server, "ADSB.LOL");
+    ui.net.utc = utc; ui.started = 1; ui.view = VIEW_MAIN; ui.bare = 0; ui.toast_until = 0; snprintf(ui.home_cc, sizeof ui.home_cc, "jp");
+    ui_set_theme(&ui, 1);
+    t_ms = 60000u;
+    fly(60);
+    for (int k = 0; k < 8; k++) { int i = find(FL[k].was); if (i >= 0) { snprintf(sky.p[i].flight, sizeof sky.p[i].flight, "%s", FL[k].is); snprintf(sky.p[i].type, sizeof sky.p[i].type, "%s", FL[k].type); } }
+    ui.now = t_ms;
+    shot("n01-radar");
+    pick("ANA87"); shot("n02-ana");
+    { int i = find("JAL513"); if (i >= 0) { snprintf(sky.p[i].orig, 4, "HND"); snprintf(sky.p[i].dest, 4, "CTS"); } }
+    pick("JAL513"); shot("n03-jal-route");
+    { int i = find("CES539"); if (i >= 0) sky.p[i].squawk = 7700; }
+    pick("CES539"); shot("n04-emergency");
+    pick("SKY712"); shot("n05-ground");
+    pick("OWLR44"); shot("n06-heli");
+    ui.cfg.alt_unit = 0; pick("ANA87"); shot("n07-feet"); ui.cfg.alt_unit = 1;
+    ui.sel = 0;
+    ui.opt.vectors = ui.opt.beam_step = ui.opt.clock = ui.opt.block = ui.opt.autopilot = 1;
+    ui.bare = 1; shot("n08-options-bare"); ui.bare = 0; shot("n09-options");
+    ui.opt.vectors = ui.opt.beam_step = ui.opt.clock = ui.opt.block = ui.opt.autopilot = 0;
+    ui.view = VIEW_LIST; shot("n10-list");
+    ui.view = VIEW_SETUP;
+    for (int tab = 0; tab < 5; tab++) {
+        ui.setup_tab = tab;
+        const int all = setup_rows(&ui) * ROW_H, step = 4 * ROW_H;
+        for (int at = 0, k = 0; at < all; at += step, k++) {
+            ui.setup_scroll = at;
+            snprintf(n, sizeof n, "s%d%d-setup", tab, k);
+            shot(n);
+        }
+    }
+    ui.setup_scroll = 0;
+    static const ap_t APS[] = { { "Blue Door", -35, 0 }, { "HomeNet", -48, 0 }, { "咖啡馆 Guest", -61, 1 }, { "Office-5G", -70, 0 }, { "Cafe Corner", -77, 0, 1 }, { "さくら荘WiFi", -83, 0 } };
+    ui.view = VIEW_WIFI; ui.net.scan = SCAN_RUNNING; shot("w1-looking");
+    memcpy(ui.net.aps, APS, sizeof APS); ui.net.n_aps = 6; ui.net.scan = SCAN_DONE; shot("w2-networks");
+    ui.net.n_aps = 0; shot("w3-none");
+    ui.view = VIEW_KEYS; ui.kb_mode = KB_PASS; snprintf(ui.wifi_ssid, sizeof ui.wifi_ssid, "Blue Door"); ui.wifi_pass[0] = 0; shot("w4-password-empty");
+    snprintf(ui.wifi_pass, sizeof ui.wifi_pass, "abcd1234"); shot("w5-password");
+    ui.kb_mode = KB_HOME; ui.home_text[0] = 0; shot("w6-home-empty"); snprintf(ui.home_text, sizeof ui.home_text, "Osaka"); shot("w7-home");
+    ui.kb_mode = KB_WATCH; ui.watch_text[0] = 0; shot("w8-watch");
+    ui.kb_mode = KB_SHIPS; ui.home_text[0] = 0; shot("w9-ships");
+    ui.view = VIEW_ABOUT; shot("w10-about");
+    ui.view = VIEW_MAIN; ui.net.wifi = 0; ui.net.demo = 1; ui.net.configured = 0; shot("m1-demo");
+    ui.net.configured = 1; ui.net.why = WHY_PASSWORD; ui.cfg.look = LOOK_MAP; shot("m2-demo-map"); ui.cfg.look = LOOK_WEATHER; shot("m3-weather-nowifi");
+    ui.net.wifi = 1; ui.net.demo = 0; shot("m4-weather-asking");
+    ui.wx = &w; ui.wx_page = 0; ui.alerts = 0;
+    for (int calm = 0; calm < 2; calm++) {
+        ui.alerts = calm ? 0 : WXA_ALL;
+        for (int p = 0; p < WX_PAGES; p++) for (int bare = 0; bare < 2; bare++) {
+            ui.wx_page = (uint8_t)p; ui.bare = (uint8_t)bare; ui.toast_until = 0;
+            for (int k = 0; k < 7; k++) { fly(1); render(); }
+            ui.toast_until = 0;
+            snprintf(n, sizeof n, "x%d%d%d-weather", calm, p, bare); shot(n);
+        }
+    }
+    ui.view = VIEW_CAL; shot("c1-touch");
+}
+
 int main(int argc, char **argv)
 {
     g_dir = argc > 1 ? argv[1] : ".";
@@ -956,8 +1027,8 @@ int main(int argc, char **argv)
     ui.cfg.lat = HOME_LAT;                             // a new board's own is New York's harbour (ui.h FIRST_LAT)
     ui.cfg.lon = HOME_LON;
     ui.cfg.range = 50;
-    snprintf(ui.cfg.place, sizeof ui.cfg.place, "Trenčín");
-    snprintf(ui.cfg.country, sizeof ui.cfg.country, "Slovakia");
+    snprintf(ui.cfg.place, sizeof ui.cfg.place, "东京");
+    snprintf(ui.cfg.country, sizeof ui.cfg.country, "日本");
 #if UI_DESK
     const int desk = argc > 2 && !strcmp(argv[2], "desk");
     if (!desk) ui.view = VIEW_MAIN;                  // the radar's script starts on the radar
@@ -972,6 +1043,7 @@ int main(int argc, char **argv)
     if (desk) { paper_desk_shots(); return 0; }
 #else
     if (desk) { desk_shots(); return 0; }
+    if (argc > 2 && !strcmp(argv[2], "zh")) { zh_shots(); return 0; }
 #endif
 #endif
 

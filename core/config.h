@@ -209,11 +209,11 @@
  * ESP32-C6 beside the P4, reached through ESP-Hosted, which passes no listening on: there the app says it cannot */
 #define RADAR_AIR_LISTEN (RADAR_DISPLAY != DISPLAY_TAB5_1280x720 && RADAR_DISPLAY != DISPLAY_JC8012_1280x800)
 
-#define RADAR_NAME "OWLOS FLIGHTS"
+#define RADAR_NAME "附近航班"
 
 /* the board, as ABOUT says it */
 #if RADAR_DISPLAY == DISPLAY_ILI9341_320x240
-#define RADAR_BOARD "2.8\" CYD, 320x240"
+#define RADAR_BOARD "2.8 寸 CYD 小黄板"
 #elif RADAR_DISPLAY == DISPLAY_ST7796_480x320
 #define RADAR_BOARD "3.5\" CYD, ST7796 480x320"
 #elif RADAR_DISPLAY == DISPLAY_2432S032_320x240

@@ -39,6 +39,13 @@ extern const font_t FONT_PAPER_L;  // ~20 px, title, dBm
 extern const font_t FONT_PAPER_XL; // ~34 px, the one big number
 extern const font_t FONT_PAPER_XXL;// ~63 px, digits, minus and "~ M" only: the target's dBm
 
+/* Chinese: square cells of n x n pixels, 1 or 4 bits a pixel, packed a row after a row. font.c takes a character from
+ * here when the baked font has none: ZH12 beside FONT_SMALL, ZH14 beside FONT_MEDIUM, ZH10 in the pixel font's words */
+typedef struct { const uint16_t *cp; const uint8_t *bits; uint16_t count; uint8_t n, bpp; } zh_face_t;
+extern const zh_face_t ZH10, ZH12, ZH14, ZH26;
+extern const font_t FONT_TINYZ;                        // FONT_SMALL's letters beside ZH10: a pixel-font word that has Chinese in it
+extern const font_t FONT_BIGZ;                         // FONT_MEDIUM's beside ZH26: "demo"
+
 // a line's height and the baseline, in the layout's pixels
 #define FONT_LINE_H(f) GFX_UNZ((int)(f)->line_h)
 #define FONT_ASCENT(f) GFX_UNZ((int)(f)->ascent)
@@ -58,9 +65,11 @@ int font_text_down(canvas_t *cv, const font_t *f, int x, int y, const char *utf8
 #define MICRO_ADV 4
 #define MICRO_H   6
 int micro_text(canvas_t *cv, int x, int y, const char *s, uint32_t c, int a, int scale);
+int micro_width_zh(const char *s, int scale);          // the same with Chinese in it (font.c)
 static inline int micro_width(const char *s, int scale)
 {
     int n = 0;
-    while (*s++) n++;
+    for (const char *p = s; *p; p++, n++)
+        if ((unsigned char)*p >= 0x80) return micro_width_zh(s, scale);
     return n ? (n * MICRO_ADV - 1) * scale : 0;
 }

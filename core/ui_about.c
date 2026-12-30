@@ -27,12 +27,14 @@ int ui_version_cmp(const char *a, const char *b)
 
 int ui_update(const ui_t *u)
 {
-    return ui_version && u->newest[0] && ui_version_cmp(u->newest, ui_version) > 0;
+    /* the Chinese build: no note of a newer version. the site would flash its English one over this */
+    (void)u;
+    return 0;
 }
 
 void update_text(const ui_t *u, char *buf, int sz, int short_form)
 {
-    snprintf(buf, (size_t)sz, short_form ? "NEW %s" : "NEW VERSION %s", u->newest);
+    snprintf(buf, (size_t)sz, short_form ? "新版 %s" : "有新版本 %s", u->newest);
 }
 
 void about_open(ui_t *u)
@@ -78,13 +80,13 @@ static void qr(canvas_t *cv, int x, int y)
 static uint32_t site_said(const ui_t *u, char *b, int sz)
 {
     if (!u->newest[0]) {
-        snprintf(b, (size_t)sz, u->net.wifi ? "the site not asked yet" : "no WiFi: the site not asked");
+        snprintf(b, (size_t)sz, u->net.wifi ? "OWLOS 开源固件" : "OWLOS 开源固件");
         return C_DIM;
     }
     int c = ui_version && ui_version[0] ? ui_version_cmp(u->newest, ui_version) : 1;
-    if (c > 0) snprintf(b, (size_t)sz, "%s is on the site", u->newest);
-    else if (c == 0) snprintf(b, (size_t)sz, "the newest one");
-    else snprintf(b, (size_t)sz, "newer than the site's %s", u->newest);
+    if (c > 0) snprintf(b, (size_t)sz, "网站上有 %s", u->newest);
+    else if (c == 0) snprintf(b, (size_t)sz, "OWLOS 开源固件");
+    else snprintf(b, (size_t)sz, "比网站的 %s 还新", u->newest);
     return c > 0 ? C_FOCUS : C_DIM;
 }
 
@@ -99,13 +101,13 @@ static void site_name(char *b, int sz)
 
 void about_draw(ui_t *u, canvas_t *cv)
 {
-    char said[48], ver[24], site[64];
+    char said[96], ver[48], site[64];
     const uint32_t said_col = site_said(u, said, sizeof said);
-    snprintf(ver, sizeof ver, "%s%s", ui_version && ui_version[0] ? ui_version : "?", ui_beta ? " BETA" : "");
+    snprintf(ver, sizeof ver, "%s%s", ui_version && ui_version[0] ? ui_version : "?", ui_beta ? " 测试版" : "");
     site_name(site, sizeof site);
 #if RADAR_ROUND
     // the glass: the code in the middle, the version over it, what the site said under it
-    char head[32];
+    char head[64];
     snprintf(head, sizeof head, "VERSION %s", ver);
     qr(cv, (GFX_W - QR_W) / 2, HEAD_H + 4);
     int y = HEAD_H + 4 + QR_W + 4;
@@ -115,22 +117,22 @@ void about_draw(ui_t *u, canvas_t *cv)
         const char *scan = ui_update(u) ? "SCAN: THE SITE FLASHES IT" : "SCAN: THE SITE";
         micro_text(cv, GFX_W / 2 - micro_width(scan, 1) / 2, y + 15, scan, C_DIM, 235, 1);
     }
-    page_header(cv, "ABOUT", head, C_FOCUS);
+    page_header(cv, "关于", head, C_FOCUS);
 #else
     const int qx = GFX_W - 8 - QR_W, qy = LIST_Y0 + 4, x = 10;
     qr(cv, qx, qy);
     int y = LIST_Y0 + 6;
 #define AY(small, tall) (GFX_H >= 320 ? (tall) : (small))   /* a line's place: the taller screen spaces them out */
     if (gfx_touches(cv, y, qy + QR_W)) {
-        char line[48];
-        micro_text(cv, x, y, "OWLOS FLIGHT RADAR", C_PRIM, 240, 1);
-        micro_text(cv, x, y + AY(12, 14), "VERSION", C_QUIET, 230, 1);
-        font_text(cv, &FONT_LARGE, x - 1, y + AY(20, 24), ver, C_FOCUS, 255);
+        char line[96];
+        micro_text(cv, x, y, "OWLOS 飞机雷达", C_PRIM, 240, 1);
+        micro_text(cv, x, y + AY(14, 14), "版本（中文版）", C_QUIET, 230, 1);
+        font_text(cv, &FONT_LARGE, x - 1, y + AY(25, 24), ver, C_FOCUS, 255);
         const int w = qx - x - 6;                      // the pixel font has no " and no &: these in the smooth one
-        font_text_clip(cv, &FONT_SMALL, x, y + AY(44, 54), said, said_col, 250, w);
-        font_text_clip(cv, &FONT_SMALL, x, y + AY(62, 78), RADAR_BOARD, C_DIM, 235, w);
-        snprintf(line, sizeof line, "FR24 key: %s", u->net.has_key ? "stored" : "none");
-        font_text_clip(cv, &FONT_SMALL, x, y + AY(76, 94), line, C_DIM, 235, w);
+        font_text_clip(cv, &FONT_SMALL, x, y + AY(51, 54), said, said_col, 250, w);
+        font_text_clip(cv, &FONT_SMALL, x, y + AY(67, 78), RADAR_BOARD, C_DIM, 235, w);
+        snprintf(line, sizeof line, "FR24 密钥：%s", u->net.has_key ? "已存" : "无");
+        font_text_clip(cv, &FONT_SMALL, x, y + AY(81, 94), line, C_DIM, 235, w);
         if (ui_update(u)) {                            // how: the same page that flashed it, settings kept
             font_text_clip(cv, &FONT_SMALL, x, y + AY(96, 120), "to update: the site,", C_FOCUS, 250, w);
             font_text_clip(cv, &FONT_SMALL, x, y + AY(110, 136), "CONNECT & FLASH.", C_FOCUS, 250, w);
@@ -140,9 +142,9 @@ void about_draw(ui_t *u, canvas_t *cv)
 #undef AY
     y = BAR_Y - 20;                                    // the address, for who would rather type it
     if (gfx_touches(cv, y, y + 14)) font_text_clip(cv, &FONT_SMALL, x, y, site, C_PRIM, 250, GFX_W - 2 * x);
-    page_header(cv, "ABOUT", "SCAN IT: THE SITE", C_FOCUS);
+    page_header(cv, "关于", "扫码看项目主页", C_FOCUS);
 #endif
-    static const char *const L[1] = { "BACK" };
+    static const char *const L[1] = { "返回" };
     bar(u, cv, L, 1, -1);
 }
 

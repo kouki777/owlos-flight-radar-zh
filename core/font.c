@@ -97,9 +97,20 @@ static void micro_smooth(canvas_t *cv, const font_t *f, int x, int y, const char
 }
 #endif
 
+/* the pixel font has no Chinese and 3x5 has no room for it: a word with any goes in the small letters with 10 pixel
+ * characters, twice as big in the medium with 14, three times in 26. on the same middle as the pixel font's */
+static int has_zh(const char *s)
+{
+    for (; *s; s++) if ((unsigned char)*s >= 0x80) return 1;
+    return 0;
+}
+static const font_t *zh_font(int scale) { return scale >= 3 ? &FONT_BIGZ : scale == 2 ? &FONT_MEDIUM : &FONT_TINYZ; }
+int micro_width_zh(const char *s, int scale) { return font_width(zh_font(scale), s); }
+
 CORE_HOT int micro_text(canvas_t *cv, int x, int y, const char *s, uint32_t c, int a, int scale)
 {
     int x0 = x;
+    if (has_zh(s)) return font_text(cv, zh_font(scale), x, scale >= 3 ? y + 1 : scale == 2 ? y - 2 : y - 2, s, c, a);
     /* not in this strip, just measure. a row more each way: on the glass the smooth font's slash stands a pixel over its
      * capitals, and a strip ending there lost it */
     if (!gfx_touches(cv, y - 1, y + MICRO_H * scale + 1)) return micro_width(s, scale);
@@ -177,6 +188,51 @@ static const glyph_t *glyph_or_fallback(const font_t *f, uint32_t cp)
     return g;
 }
 
+/* a character of f, or from the Chinese beside it: its box and where its coverage is */
+typedef struct { const uint8_t *bits; int w, h, xo, yo, adv, n, bpp; } ink_t;
+
+static __attribute__((noinline)) int zh_ink(const zh_face_t *z, uint32_t cp, int mid, ink_t *k)
+{
+    int lo = 0, hi = z->count - 1;
+    while (lo <= hi) {
+        const int m = (lo + hi) >> 1;
+        if (z->cp[m] == cp) {
+            k->n = z->n;
+            k->bpp = z->bpp;
+            k->w = k->h = k->adv = z->n;
+            k->xo = 0;
+            k->yo = mid - (z->n >> 1);
+            const int stride = z->bpp == 4 ? (z->n + 1) >> 1 : 0;
+            k->bits = z->bits + (size_t)m * (z->bpp == 4 ? (size_t)stride * z->n : (size_t)((z->n * z->n + 7) >> 3));
+            return 1;
+        }
+        if (z->cp[m] < cp) lo = m + 1; else hi = m - 1;
+    }
+    return 0;
+}
+
+static __attribute__((noinline)) int ink_of(const font_t *f, uint32_t cp, ink_t *k)
+{
+    const glyph_t *g = cp < 0x2E80 ? find_glyph(f, cp) : 0;
+    if (!g && cp >= 0x80) {
+        // the middle of the capitals, from the line's top: the square cell stands round it
+        const int mid = f == &FONT_SMALL ? 5 : f == &FONT_TINYZ ? 5 : f == &FONT_MEDIUM ? 7 : f->line_h / 2;
+        const zh_face_t *z = f == &FONT_TINYZ ? &ZH10 : f == &FONT_SMALL ? &ZH12 : f == &FONT_BIGZ ? &ZH26 : &ZH14;
+        if (zh_ink(z, cp, mid, k) || (z != &ZH12 && zh_ink(&ZH12, cp, mid, k))) return 1;
+        g = find_glyph(f, '?');                        // emoji and such
+    }
+    if (!g) return 0;
+    k->bits = f->bitmap + g->off;
+    k->w = g->w;
+    k->h = g->h;
+    k->xo = g->xo;
+    k->yo = g->yo;
+    k->adv = g->adv;
+    k->n = 0;
+    k->bpp = 4;
+    return 1;
+}
+
 #if RADAR_EPAPER
 #include "paper.h"
 #endif
@@ -205,20 +261,21 @@ CORE_HOT static int draw_glass(canvas_t *cv, const font_t *f, int x, int y, cons
     int x0 = x;
     int hit = y + f->line_h >= cv->y0 && y < cv->y0 + cv->h;
     while (*utf8) {
-        const glyph_t *g = glyph_or_fallback(f, utf8_next(&utf8));
-        if (!g) continue;
-        if (x + g->xo >= limit) break;
-        if (hit && g->w) {
-            int stride = (g->w + 1) >> 1;
-            const uint8_t *bits = f->bitmap + g->off;
-            for (int r = 0; r < g->h; r++) {
-                uint32_t *row = gfx_row(cv, y + g->yo + r);
+        ink_t g;
+        if (!ink_of(f, utf8_next(&utf8), &g)) continue;
+        if (x + g.xo >= limit) break;
+        // a Chinese cell stands a pixel or two over the line and under it
+        if (g.w && (hit || (g.n && y + g.yo + g.h > cv->y0 && y + g.yo < cv->y0 + cv->h))) {
+            const int stride = (g.w + 1) >> 1, one = g.bpp == 1;
+            for (int r = 0; r < g.h; r++) {
+                uint32_t *row = gfx_row(cv, y + g.yo + r);
                 if (!row) continue;
-                const uint8_t *b = bits + r * stride;
-                for (int col = 0; col < g->w; col++) {
-                    unsigned v = (b[col >> 1] >> ((col & 1) ? 0 : 4)) & 15;
+                const uint8_t *b = g.bits + r * stride;
+                for (int col = 0; col < g.w; col++) {
+                    const int at = r * g.w + col;      // 1 bit a pixel, the rows one after another with no gap
+                    unsigned v = one ? (g.bits[at >> 3] >> (7 - (at & 7)) & 1) * 15u : (b[col >> 1] >> ((col & 1) ? 0 : 4)) & 15;
                     if (!v) continue;
-                    int px = x + g->xo + col;
+                    int px = x + g.xo + col;
                     if (px < 0 || px >= GFX_PW || px >= limit) continue;
                     int k = (a * (int)(v * 17 + 1)) >> 8;   // v*17+1: 15 -> 256
                     // paper: the soft edges stay, paper.c rounds them to the panel's two greys
@@ -228,7 +285,7 @@ CORE_HOT static int draw_glass(canvas_t *cv, const font_t *f, int x, int y, cons
                 }
             }
         }
-        x += g->adv;
+        x += g.adv;
     }
     return (x < limit ? x : limit) - x0;
 }
@@ -292,9 +349,8 @@ int font_text_down(canvas_t *cv, const font_t *f, int x, int y, const char *utf8
 int font_width(const font_t *f, const char *utf8)
 {
     int w = 0;
-    while (*utf8) {
-        const glyph_t *g = glyph_or_fallback(f, utf8_next(&utf8));
-        if (g) w += g->adv;
-    }
+    ink_t k;
+    while (*utf8)
+        if (ink_of(f, utf8_next(&utf8), &k)) w += k.adv;
     return GFX_UNZ(w);
 }

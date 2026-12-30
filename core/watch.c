@@ -90,15 +90,15 @@ static int heard(watch_t *w, const plane_t *p, int near, uint32_t now, char *say
     w->heard = now;
     w->near = (uint8_t)near;
     if (came) {
-        snprintf(say, (size_t)cap, "%s IN RANGE", w->id);
+        snprintf(say, (size_t)cap, "%s 进入范围", w->id);
         return WATCH_NEWS_RANGE;
     }
     if (w->state == WATCH_AIR && was != WATCH_AIR) {
-        snprintf(say, (size_t)cap, "%s IS FLYING", w->id);
+        snprintf(say, (size_t)cap, "%s 起飞了", w->id);
         return WATCH_NEWS_UP;
     }
     if (w->state == WATCH_GROUND && was == WATCH_AIR) {
-        snprintf(say, (size_t)cap, "%s LANDED", w->id);
+        snprintf(say, (size_t)cap, "%s 降落了", w->id);
         return WATCH_NEWS_DOWN;
     }
     return WATCH_NEWS_NONE;

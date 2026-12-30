@@ -22,7 +22,7 @@ int list_hit(const ui_t *u, int x, int y)
 
 void list_draw(ui_t *u, canvas_t *cv)
 {
-    char buf[24];
+    char buf[40];
     canvas_t lc;
     if (gfx_sub(cv, LIST_Y0 + LIST_HEAD, LIST_Y1 - 1, &lc)) {
         for (int k = 0; k < u->n_order; k++) {
@@ -34,7 +34,7 @@ void list_draw(ui_t *u, canvas_t *cv)
             gfx_hline(&lc, PG_L + 6, PG_R - 7, y + LIST_ROW - 1, C_QUIET, 70);
             uint32_t col = alt_colour(u, p);
             silhouette(&lc, p->kind, PG_L + 14.0f, y + 10.0f, p->track, 0.9f, col, 255);
-            char d[16];
+            char d[24];
 #if RADAR_ROUND
             font_text_clip(&lc, &FONT_SMALL, PG_L + 26, y + 6, p->flight[0] ? p->flight : p->reg, C_FOCUS, 250, 58);
             fmt_alt(u, p, buf, sizeof buf, 1);
@@ -49,27 +49,27 @@ void list_draw(ui_t *u, canvas_t *cv)
             font_text_clip(&lc, &FONT_SMALL, LX(102), y + 6, p->type[0] ? p->type : "----", C_DIM, 235, 34);
             fmt_alt(u, p, buf, sizeof buf, 1);
             font_text(&lc, &FONT_SMALL, LX(140), y + 6, buf, col, 245);
-            snprintf(buf, sizeof buf, p->has_spd ? "%d KT" : "--", (int)lroundf(p->gs));
+            snprintf(buf, sizeof buf, p->has_spd ? "%d 节" : "--", (int)lroundf(p->gs));
             font_text(&lc, &FONT_SMALL, LX(190), y + 6, buf, C_PRIM, 235);
             fmt_dist(u, p->dist, d, sizeof d);
             snprintf(buf, sizeof buf, "%s %s", d, compass8(p->brg));
             font_text(&lc, &FONT_SMALL, GFX_W - 8 - font_width(&FONT_SMALL, buf), y + 6, buf, C_DIM, 235);
         }
-        if (!u->n_order) micro_text(&lc, PG_L + 12, LIST_Y0 + 24, "NOTHING IN RANGE", C_DIM, 230, RADAR_ROUND ? 1 : 2);
+        if (!u->n_order) micro_text(&lc, PG_L + 12, LIST_Y0 + 24, "范围内没有飞机", C_DIM, 230, RADAR_ROUND ? 1 : 2);
     }
-    char d[16], right[24];
+    char d[24], right[40];
     fmt_dist(u, range_km(&u->cfg), d, sizeof d);
-    snprintf(right, sizeof right, "%d IN %s", u->n_order, d);
-    page_header(cv, "FLIGHTS", right, C_FOCUS);
+    snprintf(right, sizeof right, "%d 架 · %s内", u->n_order, d);
+    page_header(cv, "航班列表", right, C_FOCUS);
     if (!RADAR_ROUND && gfx_touches(cv, LIST_Y0, LIST_Y0 + 12)) {
-        static const char *const H[5] = { "FLIGHT", "TYPE", "HEIGHT", "SPEED", "DISTANCE" };
+        static const char *const H[5] = { "航班", "机型", "高度", "速度", "距离" };
         const int X[5] = { 28, LX(102), LX(140), LX(190), 0 };
         for (int i = 0; i < 4; i++) micro_text(cv, X[i], LIST_Y0 + 4, H[i], C_QUIET, 230, 1);
         micro_text(cv, GFX_W - 8 - micro_width(H[4], 1), LIST_Y0 + 4, H[4], C_QUIET, 230, 1);
     }
-    if (RADAR_ROUND) snprintf(right, sizeof right, "ZOOM");            // the round bar is short
-    else snprintf(right, sizeof right, "ZOOM %s", d);
-    const char *L[2] = { right, "BACK" };
+    if (RADAR_ROUND) snprintf(right, sizeof right, "缩放");            // the round bar is short
+    else snprintf(right, sizeof right, "缩放 %s", d);
+    const char *L[2] = { right, "返回" };
     bar(u, cv, L, 2, -1);
 }
 
@@ -113,87 +113,87 @@ enum { T_VIEW, T_DATA, T_UNITS, T_RADAR, T_LED };
 #endif
 
 static const struct { const char *label, *desc; int kind, tab; } ROWS[S_ROWS] = {
-    { "RANGE",       "or drag inside the scope",     K_NUM, T_VIEW },
-    { "ON GROUND",   "planes parked or taxiing",     K_BTN, T_DATA },
-    { "WATCH",       "",                             UI_WIFI_PAGE ? K_BTN : K_INFO, T_DATA },   /* planes to follow */
-    { "DISTANCE",    "km, nautical miles or miles",  K_BTN, T_UNITS },
-    { "ALTITUDE",    "feet or metres",               K_BTN, T_UNITS },
+    { "范围",       "也可以在雷达圈里拖动",     K_NUM, T_VIEW },
+    { "地面飞机",   "停着或滑行的飞机",     K_BTN, T_DATA },
+    { "关注列表",       "",                             UI_WIFI_PAGE ? K_BTN : K_INFO, T_DATA },   /* planes to follow */
+    { "距离",    "公里、海里或英里",  K_BTN, T_UNITS },
+    { "高度",    "英尺或米",               K_BTN, T_UNITS },
     /* the weather's units (ui.h TEMP_* ...): AUTO is home's country's own; the page's radar has no forecast */
-    { "TEMPERATURE", "C or F, AUTO: home's country", K_BTN, RADAR_WEB ? -1 : T_UNITS },
-    { "PRESSURE",    "hPa, mmHg at home's height, inHg", K_BTN, RADAR_WEB ? -1 : T_UNITS },
-    { "WIND",        "km/h, m/s, mph or knots",      K_BTN, RADAR_WEB ? -1 : T_UNITS },
-    { "RAIN",        "millimetres or inches",        K_BTN, RADAR_WEB ? -1 : T_UNITS },
-    { "MAP UP",      "or drag the scope's rim",      K_NUM, T_VIEW },
-    { "SCREEN",      "mounted upside down?",         K_BTN, T_VIEW },
+    { "温度", "摄氏或华氏，自动按所在国家", K_BTN, RADAR_WEB ? -1 : T_UNITS },
+    { "气压",    "百帕、毫米汞柱或英寸汞柱", K_BTN, RADAR_WEB ? -1 : T_UNITS },
+    { "风速",        "公里/时、米/秒、英里/时、节",      K_BTN, RADAR_WEB ? -1 : T_UNITS },
+    { "降雨",        "毫米或英寸",        K_BTN, RADAR_WEB ? -1 : T_UNITS },
+    { "地图朝上",      "也可以拨动雷达外圈",      K_NUM, T_VIEW },
+    { "屏幕方向",      "倒着安装时翻转",         K_BTN, T_VIEW },
     /* the screen's light: only where it turns down, and the site's radar has none */
-    { "BACKLIGHT",   "how bright the screen is",     K_BTN, RADAR_HAS_DIM && !RADAR_WEB ? T_VIEW : -1 },
-    { "NIGHT",       "dimmer from dusk till dawn",   K_BTN, RADAR_HAS_DIM && !RADAR_WEB ? T_VIEW : -1 },
+    { "亮度",   "屏幕有多亮",     K_BTN, RADAR_HAS_DIM && !RADAR_WEB ? T_VIEW : -1 },
+    { "夜间调暗",       "天黑到天亮自动调暗",   K_BTN, RADAR_HAS_DIM && !RADAR_WEB ? T_VIEW : -1 },
 #if RADAR_BL_GPIO6
     { "DIMMING",     "needs the GPIO 6 backlight mod", K_BTN, T_VIEW },   /* issue #15: on/off till set */
 #endif
-    { "LABELS",      "names beside the planes",      K_BTN, T_VIEW },
-    { "COLOURS",     "five colour themes",           K_BTN, T_VIEW },
-    { "LOOK",        "radar, two maps, the weather", K_BTN, T_VIEW },
+    { "标签",      "飞机旁边的航班号",      K_BTN, T_VIEW },
+    { "配色",     "五种颜色主题",           K_BTN, T_VIEW },
+    { "画面",        "雷达、两种地图、天气", K_BTN, T_VIEW },
     /* the weather and the look take turns by themselves (ui.c ui_turn). the page's radar has no forecast of its
      * own and turns with the board it shows */
-    { "WEATHER FOR", "comes by itself, then the look", K_NUM, RADAR_WEB ? -1 : T_VIEW },
-    { "LOOK FOR",    "then the weather again",       K_NUM, RADAR_WEB ? -1 : T_VIEW },
-    { "MAP",         "OpenStreetMap under the scope", K_BTN, T_VIEW },
-    { "MAP NAMES",   "town names on the dark maps",  K_BTN, T_VIEW },   /* ui.h NAMES_* */
+    { "天气停留", "自动切到天气，再切回来", K_NUM, RADAR_WEB ? -1 : T_VIEW },
+    { "画面停留",    "之后再切到天气",       K_NUM, RADAR_WEB ? -1 : T_VIEW },
+    { "底图",         "雷达下面的地图", K_BTN, T_VIEW },
+    { "地名",   "深色地图上的地名",  K_BTN, T_VIEW },   /* ui.h NAMES_* */
     /* issue #20: ui.h scope_opt_t cards. paper draws its own cards, black on white (ui_paper.c): there the row
      * changed nothing (the review of 2026-12-02) */
-    { "CARDS",       "under labels: solid or clear", K_BTN, RADAR_EPAPER ? -1 : T_VIEW },
-    { "LOWEST",      "planes under this are hidden", K_NUM, T_RADAR },
-    { "HIGHEST",     "planes over this are hidden",  K_NUM, T_RADAR },
-    { "TYPE",        "labels: the type, not the height", K_BTN, T_RADAR },   /* issue #12 */
-    { "DATA BLOCK",  "labels: climbing and speed",   K_BTN, T_RADAR },
-    { "AUTOPILOT",   "labels: the height it is set to", K_BTN, T_RADAR },
-    { "VECTORS",     "a line ahead of each plane",   K_BTN, T_RADAR },
+    { "标签底色",       "标签背景：实色或透明", K_BTN, RADAR_EPAPER ? -1 : T_VIEW },
+    { "最低高度",      "低于这个高度不显示", K_NUM, T_RADAR },
+    { "最高高度",     "高于这个高度不显示",  K_NUM, T_RADAR },
+    { "显示机型",        "标签写机型，不写高度", K_BTN, T_RADAR },   /* issue #12 */
+    { "详细标签",  "标签加上升降和速度",   K_BTN, T_RADAR },
+    { "设定高度",   "标签加上自动驾驶高度", K_BTN, T_RADAR },
+    { "航向线",     "在飞机前面画一条线",   K_BTN, T_RADAR },
     /* issue #14: the beam very visible. paper has none (ui_scope.c disc) */
-    { "SWEEP",       "the beam: full, dim or off",   K_BTN, RADAR_EPAPER ? -1 : T_RADAR },
-    { "BEAM STEPS",  "planes move as the beam passes", K_BTN, T_RADAR },
-    { "CLOCK",       "the time in UTC",              K_BTN, T_RADAR },
-    { "LOST PLANES", "dim when no fresh position",   K_BTN, T_RADAR },
-    { "CONFLICT",    "two planes closing turn red",  K_BTN, T_RADAR },
-    { "DATA",        "free, or FR24 with a key",     K_BTN, T_DATA },
-    { "FREE SERVER", "tried first, others back up",  K_BTN, T_DATA },
-    { "HOME",        "",                             UI_WIFI_PAGE ? K_BTN : K_INFO, T_DATA },   /* typed on the WiFi keyboard */
+    { "扫描线",       "雷达光束：明亮、暗淡、关",   K_BTN, RADAR_EPAPER ? -1 : T_RADAR },
+    { "扫到才动",  "光束扫过时飞机才移动", K_BTN, T_RADAR },
+    { "时钟",       "显示世界时（UTC）",              K_BTN, T_RADAR },
+    { "失联变暗", "位置太旧的飞机变暗",   K_BTN, T_RADAR },
+    { "接近警告",    "两架飞机靠近时变红",  K_BTN, T_RADAR },
+    { "数据源",        "免费，或用 FR24 密钥",     K_BTN, T_DATA },
+    { "免费服务器", "先用它，不通再换别的",  K_BTN, T_DATA },
+    { "我的位置",        "",                             UI_WIFI_PAGE ? K_BTN : K_INFO, T_DATA },   /* typed on the WiFi keyboard */
 #if DESK_SQUARE
-    { "SHIPS AT",    "",                             K_BTN, T_DATA },   /* the same keyboard, or HOME */
+    { "船舶位置",    "",                             K_BTN, T_DATA },   /* the same keyboard, or HOME */
 #endif
-    { "WIFI",        "",                             UI_WIFI_PAGE ? K_BTN : K_INFO, T_DATA },
+    { "WiFi",        "",                             UI_WIFI_PAGE ? K_BTN : K_INFO, T_DATA },
     /* the site's map of boards: country and board type, only when on. the page's radar has no board to count */
-    { "COUNT ME",    "country, board: the site's map", K_BTN, RADAR_WEB ? -1 : T_DATA },
+    { "参与统计",    "把国家和板型发给原作者", K_BTN, RADAR_WEB ? -1 : T_DATA },
     /* the weather's warnings on every look (weather.h); the page's radar has no forecast. the round
      * glass's row has twelve letters before its switch: the pressure and the radiation by their units */
-    { "STORM ALERT", "gusts from 75 km/h, thunder",  K_BTN, RADAR_WEB ? -1 : T_DATA },
-    { RADAR_ROUND ? "HPA ALERT" : "PRESSURE ALERT", "6 hPa up or down in 12 hours", K_BTN, RADAR_WEB ? -1 : T_DATA },
-    { "AIR ALERT",   "the air poor or worse",        K_BTN, RADAR_WEB ? -1 : T_DATA },
-    { RADAR_ROUND ? "GAMMA ALERT" : "RADIATION ALERT", "over 0.3 \xC2\xB5Sv/h near home", K_BTN, RADAR_WEB ? -1 : T_DATA },
+    { "风暴提醒", "阵风 75 公里/时以上或雷暴",  K_BTN, RADAR_WEB ? -1 : T_DATA },
+    { RADAR_ROUND ? "气压提醒" : "气压提醒", "12 小时内变化 6 百帕", K_BTN, RADAR_WEB ? -1 : T_DATA },
+    { "空气提醒",   "空气质量差时提醒",        K_BTN, RADAR_WEB ? -1 : T_DATA },
+    { RADAR_ROUND ? "辐射提醒" : "辐射提醒", "附近超过 0.3 微西弗/时", K_BTN, RADAR_WEB ? -1 : T_DATA },
 #if UI_EVENTS
     /* the LED's events (core/light.h), each on or off, in the order they win: the LED on the back lights, and the
      * screen too (ON SCREEN). no LED: the screen alone, under ALARM (the round: DATA) */
-    { "SOS",         "7500 7600 7700 round home: red", K_BTN, T_LED },
-    { "IN RANGE",    "a watched plane comes: green", K_BTN, T_LED },
-    { "TAKE-OFF",    "a watched plane takes off: blue", K_BTN, T_LED },
-    { "LANDING",     "a watched plane lands: cyan",  K_BTN, T_LED },
-    { "ANY NEAR",    "any plane in the air near: white", K_BTN, T_LED },
-    { "HOW NEAR",    "from home, for ANY NEAR",      K_BTN, T_LED },
-    { "NO DATA",     "no WiFi or no answer: amber",  K_BTN, T_LED },
-    { "WEATHER",     "a weather warning: yellow",    K_BTN, T_LED },
-    { "ON SCREEN",   RADAR_ROUND ? "the rim lights in its colour" :
-                     UI_DESK ? "the house lights too, or the owl" :
-                     RADAR_HAS_LED ? "the look's button lights too" : "the look's button lights in its colour", K_BTN,
+    { "紧急代码",         "附近有 7500/7600/7700：红", K_BTN, T_LED },
+    { "进入范围",    "关注的飞机来了：绿", K_BTN, T_LED },
+    { "起飞",    "关注的飞机起飞：蓝", K_BTN, T_LED },
+    { "降落",     "关注的飞机降落：青",  K_BTN, T_LED },
+    { "有飞机靠近",    "任何飞机飞近：白", K_BTN, T_LED },
+    { "多近算近",    "离我多远算「靠近」",      K_BTN, T_LED },
+    { "没有数据",     "断网或没有回应：橙",  K_BTN, T_LED },
+    { "天气提醒",     "有天气警告：黄",    K_BTN, T_LED },
+    { "屏幕提示",   RADAR_ROUND ? "外圈同时变色" :
+                     UI_DESK ? "右上角的小房子同时变色" :
+                     RADAR_HAS_LED ? "画面按钮同时变色" : "画面按钮变成对应颜色", K_BTN,
                      UI_SCREEN_ALARM ? T_LED : -1 },
-    { "BRIGHTNESS",  "low for the night",            K_BTN, RADAR_HAS_LED ? T_LED : -1 },
-    { "HOW LONG",    "till touched, 10 s, while it lasts", K_BTN, T_LED },
-    { "TEST",        "red, green, blue in turn",     K_BTN, RADAR_HAS_LED ? T_LED : -1 },
+    { "灯光亮度",  "晚上可以调低",            K_BTN, RADAR_HAS_LED ? T_LED : -1 },
+    { "亮多久",    "触摸为止、10 秒或持续", K_BTN, T_LED },
+    { "测试灯光",        "依次亮红、绿、蓝",     K_BTN, RADAR_HAS_LED ? T_LED : -1 },
 #if RADAR_LED_RED_PIN
-    { "RED ON",      "no red in TEST: the other",    K_BTN, T_LED },   /* GPIO 4 or 22: light.h */
+    { "红灯引脚",      "测试时红灯不亮就换一个",    K_BTN, T_LED },   /* GPIO 4 or 22: light.h */
 #endif
 #endif
-    { "TOUCH",       "align the touch screen",       K_BTN, T_VIEW },
-    { "ABOUT",       "",                             RADAR_HAS_TOUCH ? K_BTN : K_INFO, T_DATA },   /* the version, the site */
+    { "触摸校准",       "重新校准触摸屏",       K_BTN, T_VIEW },
+    { "关于",       "",                             RADAR_HAS_TOUCH ? K_BTN : K_INFO, T_DATA },   /* the version, the site */
 };
 
 #define SB_X  (PG_R - 84)                     /* the keys of a row */
@@ -254,31 +254,31 @@ static void value_text(const ui_t *u, int i, char *b, int sz)
     b[0] = 0;
     switch (i) {
     case S_RANGE:  fmt_dist(u, range_km(c), b, sz); break;
-    case S_GROUND: snprintf(b, (size_t)sz, c->ground ? "SHOW" : "HIDE"); break;
+    case S_GROUND: snprintf(b, (size_t)sz, c->ground ? "显示" : "隐藏"); break;
     case S_DIST:   snprintf(b, (size_t)sz, "%s", unit_name(c->dist_unit)); break;
-    case S_ALT:    snprintf(b, (size_t)sz, c->alt_unit ? "M" : "FT"); break;
+    case S_ALT:    snprintf(b, (size_t)sz, c->alt_unit ? "米" : "英尺"); break;
     case S_TEMP: case S_PRES: case S_WIND: case S_RAIN: wx_unit_text(u, WXU_TEMP + (i - S_TEMP), b, sz); break;
-    case S_UP:     if (c->up) snprintf(b, (size_t)sz, "%03d\xC2\xB0", c->up); else snprintf(b, (size_t)sz, "NORTH"); break;
-    case S_FLIP:   snprintf(b, (size_t)sz, c->flip ? "FLIPPED" : "NORMAL"); break;
+    case S_UP:     if (c->up) snprintf(b, (size_t)sz, "%03d\xC2\xB0", c->up); else snprintf(b, (size_t)sz, "北"); break;
+    case S_FLIP:   snprintf(b, (size_t)sz, c->flip ? "翻转" : "正常"); break;
     case S_BACKLIGHT: snprintf(b, (size_t)sz, "%d%%", ui_backlight_pct(u->backlight)); break;
     case S_NIGHT:
         if (u->night) snprintf(b, (size_t)sz, "%d%%", ui_backlight_pct(u->night));
-        else snprintf(b, (size_t)sz, "OFF");
+        else snprintf(b, (size_t)sz, "关");
         break;
 #if RADAR_BL_GPIO6
-    case S_DIMMING: snprintf(b, (size_t)sz, u->bl_pwm ? "GPIO 6" : "OFF"); break;
+    case S_DIMMING: snprintf(b, (size_t)sz, u->bl_pwm ? "GPIO 6" : "关"); break;
 #endif
-    case S_LABELS: snprintf(b, (size_t)sz, c->labels ? "PICKED" : "ALL"); break;
+    case S_LABELS: snprintf(b, (size_t)sz, c->labels ? "仅选中" : "全部"); break;
     case S_THEME:  snprintf(b, (size_t)sz, "%s", UI_THEME[u->theme].name); break;
     case S_LOOK:   snprintf(b, (size_t)sz, "%s", LOOK_NAME[c->look < LOOKS ? c->look : 0]); break;
     case S_TURN_WX:
-        if (u->turn_wx) snprintf(b, (size_t)sz, "%d MIN", u->turn_wx);
-        else snprintf(b, (size_t)sz, "OFF");
+        if (u->turn_wx) snprintf(b, (size_t)sz, "%d 分钟", u->turn_wx);
+        else snprintf(b, (size_t)sz, "关");
         break;
-    case S_TURN_LOOK: snprintf(b, (size_t)sz, "%d MIN", u->turn_look); break;
-    case S_MAP:    snprintf(b, (size_t)sz, c->map ? "ON" : "OFF"); break;
+    case S_TURN_LOOK: snprintf(b, (size_t)sz, "%d 分钟", u->turn_look); break;
+    case S_MAP:    snprintf(b, (size_t)sz, c->map ? "开" : "关"); break;
     case S_NAMES: {
-        static const char *const NAME[NAMES_STYLES] = { "SOFT", "THIN", "BOLD" };
+        static const char *const NAME[NAMES_STYLES] = { "柔和", "细", "粗" };
         snprintf(b, (size_t)sz, "%s", NAME[u->names < NAMES_STYLES ? u->names : 0]);
         break;
     }
@@ -286,54 +286,54 @@ static void value_text(const ui_t *u, int i, char *b, int sz)
     case S_FL_HI: {
         int fl = i == S_FL_LO ? u->opt.fl_lo : u->opt.fl_hi;
         if (fl) fmt_height(u, fl * 100, b, sz);
-        else snprintf(b, (size_t)sz, "ALL");
+        else snprintf(b, (size_t)sz, "全部");
         break;
     }
-    case S_TYPE:      snprintf(b, (size_t)sz, u->opt.type ? "ON" : "OFF"); break;
-    case S_CARDS:     snprintf(b, (size_t)sz, u->opt.cards ? "CLEAR" : "SOLID"); break;
-    case S_BLOCK:     snprintf(b, (size_t)sz, u->opt.block ? "ON" : "OFF"); break;
-    case S_AUTOPILOT: snprintf(b, (size_t)sz, u->opt.autopilot ? "ON" : "OFF"); break;
-    case S_VECTORS:   snprintf(b, (size_t)sz, u->opt.vectors ? "ON" : "OFF"); break;
+    case S_TYPE:      snprintf(b, (size_t)sz, u->opt.type ? "开" : "关"); break;
+    case S_CARDS:     snprintf(b, (size_t)sz, u->opt.cards ? "透明" : "实色"); break;
+    case S_BLOCK:     snprintf(b, (size_t)sz, u->opt.block ? "开" : "关"); break;
+    case S_AUTOPILOT: snprintf(b, (size_t)sz, u->opt.autopilot ? "开" : "关"); break;
+    case S_VECTORS:   snprintf(b, (size_t)sz, u->opt.vectors ? "开" : "关"); break;
     case S_SWEEP: {
-        static const char *const NAME[SWEEPS] = { "FULL", "DIM", "OFF" };   // FULL, not BRIGHT: short on its key
+        static const char *const NAME[SWEEPS] = { "明亮", "暗淡", "关" };   // FULL, not BRIGHT: short on its key
         snprintf(b, (size_t)sz, "%s", NAME[u->opt.sweep < SWEEPS ? u->opt.sweep : 0]);
         break;
     }
-    case S_BEAM:      snprintf(b, (size_t)sz, u->opt.beam_step ? "ON" : "OFF"); break;
-    case S_CLOCK:     snprintf(b, (size_t)sz, u->opt.clock ? "ON" : "OFF"); break;
-    case S_LOST:      snprintf(b, (size_t)sz, u->opt.lost ? "ON" : "OFF"); break;
-    case S_CONFLICT:  snprintf(b, (size_t)sz, u->opt.conflict ? "ON" : "OFF"); break;
-    case S_SOURCE: snprintf(b, (size_t)sz, c->source == SRC_FR24 ? "FR24" : "FREE"); break;
+    case S_BEAM:      snprintf(b, (size_t)sz, u->opt.beam_step ? "开" : "关"); break;
+    case S_CLOCK:     snprintf(b, (size_t)sz, u->opt.clock ? "开" : "关"); break;
+    case S_LOST:      snprintf(b, (size_t)sz, u->opt.lost ? "开" : "关"); break;
+    case S_CONFLICT:  snprintf(b, (size_t)sz, u->opt.conflict ? "开" : "关"); break;
+    case S_SOURCE: snprintf(b, (size_t)sz, c->source == SRC_FR24 ? "FR24" : "免费"); break;
     case S_SERVER: snprintf(b, (size_t)sz, "%s", SERVER_NAME[c->server < FREE_SERVERS ? c->server : 0]); break;
-    case S_TOUCH:  snprintf(b, (size_t)sz, "ALIGN"); break;
-    case S_WIFI:   snprintf(b, (size_t)sz, u->net.configured ? "CHANGE" : "SET UP"); break;
-    case S_HOME:   snprintf(b, (size_t)sz, "CHANGE"); break;
+    case S_TOUCH:  snprintf(b, (size_t)sz, "校准"); break;
+    case S_WIFI:   snprintf(b, (size_t)sz, u->net.configured ? "更改" : "设置"); break;
+    case S_HOME:   snprintf(b, (size_t)sz, "更改"); break;
 #if DESK_SQUARE
-    case S_SHIPS:  snprintf(b, (size_t)sz, "CHANGE"); break;
+    case S_SHIPS:  snprintf(b, (size_t)sz, "更改"); break;
 #endif
-    case S_WATCH:  snprintf(b, (size_t)sz, u->watch.n ? "CHANGE" : "SET UP"); break;
-    case S_HELP:   snprintf(b, (size_t)sz, u->help == 1 ? "ON" : "OFF"); break;
+    case S_WATCH:  snprintf(b, (size_t)sz, u->watch.n ? "更改" : "设置"); break;
+    case S_HELP:   snprintf(b, (size_t)sz, u->help == 1 ? "开" : "关"); break;
     case S_WX_STORM: case S_WX_PRESSURE: case S_WX_AIR: case S_WX_RADIATION:
-        snprintf(b, (size_t)sz, u->alerts & (1u << (i - S_WX_STORM)) ? "ON" : "OFF");
+        snprintf(b, (size_t)sz, u->alerts & (1u << (i - S_WX_STORM)) ? "开" : "关");
         break;
-    case S_ABOUT:  if (ui_update(u)) update_text(u, b, sz, 1); else snprintf(b, (size_t)sz, "OPEN"); break;
+    case S_ABOUT:  if (ui_update(u)) update_text(u, b, sz, 1); else snprintf(b, (size_t)sz, "打开"); break;
 #if UI_EVENTS
     case S_LED_SOS: case S_LED_RANGE: case S_LED_UP: case S_LED_DOWN: case S_LED_NEAR: case S_LED_NODATA: case S_LED_WEATHER:
-        snprintf(b, (size_t)sz, u->light.on[led_event(i)] ? "ON" : "OFF");
+        snprintf(b, (size_t)sz, u->light.on[led_event(i)] ? "开" : "关");
         break;
-    case S_LED_SCREEN: snprintf(b, (size_t)sz, u->screen_alarm ? "ON" : "OFF"); break;
+    case S_LED_SCREEN: snprintf(b, (size_t)sz, u->screen_alarm ? "开" : "关"); break;
     case S_LED_NEAR_KM: snprintf(b, (size_t)sz, "%d %s", light_near_units(&u->light), unit_name(c->dist_unit)); break;
     case S_LED_LEVEL: {
-        static const char *const L[LIGHT_LEVELS] = { "LOW", "MID", "HIGH" };
+        static const char *const L[LIGHT_LEVELS] = { "低", "中", "高" };
         snprintf(b, (size_t)sz, "%s", L[u->light.level < LIGHT_LEVELS ? u->light.level : LIGHT_MID]);
         break;
     }
     case S_LED_HOLD: {
-        static const char *const H[LIGHT_HOLDS] = { "TOUCH", "10 S", "WHILE" };
+        static const char *const H[LIGHT_HOLDS] = { "触摸为止", "10 秒", "持续" };
         snprintf(b, (size_t)sz, "%s", H[u->light.hold < LIGHT_HOLDS ? u->light.hold : LIGHT_TOUCH]);
         break;
     }
-    case S_LED_TEST: snprintf(b, (size_t)sz, "TEST"); break;
+    case S_LED_TEST: snprintf(b, (size_t)sz, "测试"); break;
 #if RADAR_LED_RED_PIN
     case S_LED_RED:  snprintf(b, (size_t)sz, "GPIO %d", light_red_gpio(&u->light)); break;
 #endif
@@ -780,7 +780,7 @@ static int row_icon(const ui_t *u, canvas_t *cv, int i, float cx, float cy)
 static void state_button(canvas_t *cv, int x, int y, int w, int h, const char *v, int pressed, uint32_t lit)
 {
     const size_t n = strlen(v);
-    const int on = !strcmp(v, "ON"), off = !strcmp(v, "OFF"), pct = n > 1 && v[n - 1] == '%' ? atoi(v) : 0;
+    const int on = !strcmp(v, "开"), off = !strcmp(v, "关"), pct = n > 1 && v[n - 1] == '%' ? atoi(v) : 0;
     if (pressed || (!on && !off)) {
         button_font(cv, x, y, w, h, v, pressed ? 2 : 0, &FONT_SMALL);
     } else {
@@ -812,7 +812,7 @@ void setup_draw(ui_t *u, canvas_t *cv)
     const int y1 = BAR_Y - 3;
     canvas_t lc;
     if (gfx_sub(cv, LIST_Y0, y1, &lc)) {
-        char v[32], d[112];
+        char v[48], d[160];
         for (int k = 0, i; (i = row_at(u, k)) >= 0; k++) {
             int y = row_y(u, k);
             if (!gfx_touches(&lc, y, y + ROW_H)) continue;
@@ -826,37 +826,37 @@ void setup_draw(ui_t *u, canvas_t *cv)
                       ROWS[i].kind == K_INFO ? C_DIM : C_PRIM, 255);
             const char *desc = ROWS[i].desc;
             if (i == S_HOME) {
-                if (u->cfg.place[0]) snprintf(d, sizeof d, "%s%s%s, %.3f %.3f", u->cfg.place, u->cfg.country[0] ? ", " : "",
+                if (u->cfg.place[0]) snprintf(d, sizeof d, "%s%s%s，%.3f %.3f", u->cfg.place, u->cfg.country[0] ? "，" : "",
                                               u->cfg.country, (double)u->cfg.lat, (double)u->cfg.lon);
-                else snprintf(d, sizeof d, UI_WIFI_PAGE ? "%.4f %.4f" : "%.4f %.4f, from the site", (double)u->cfg.lat,
+                else snprintf(d, sizeof d, UI_WIFI_PAGE ? "%.4f %.4f" : "%.4f %.4f，来自网站", (double)u->cfg.lat,
                               (double)u->cfg.lon);
                 desc = d;
 #if DESK_SQUARE
             } else if (i == S_SHIPS) {                  // home, with the planes; or its own point
                 const sea_at_t *a = &u->sea_at;
-                if (!a->own) snprintf(d, sizeof d, "round home, with the planes");
-                else if (a->place[0]) snprintf(d, sizeof d, "%s%s%s, %.3f %.3f", a->place, a->country[0] ? ", " : "", a->country,
+                if (!a->own) snprintf(d, sizeof d, "和飞机一样，以我的位置为中心");
+                else if (a->place[0]) snprintf(d, sizeof d, "%s%s%s，%.3f %.3f", a->place, a->country[0] ? "，" : "", a->country,
                                                (double)a->lat, (double)a->lon);
                 else snprintf(d, sizeof d, "%.4f %.4f", (double)a->lat, (double)a->lon);
                 desc = d;
 #endif
             } else if (i == S_WIFI) {
-                if (!u->net.configured) snprintf(d, sizeof d, UI_WIFI_PAGE ? "not set: SET UP, or from the site" : "not set: send it from the site");
-                else snprintf(d, sizeof d, "%s, %s", u->net.ssid, u->net.wifi ? u->net.ip : "not connected");
+                if (!u->net.configured) snprintf(d, sizeof d, UI_WIFI_PAGE ? "还没设置，点右边" : "还没设置：从网站发送");
+                else snprintf(d, sizeof d, "%s，%s", u->net.ssid, u->net.wifi ? u->net.ip : "没有连上");
                 desc = d;
             } else if (i == S_WATCH) {                  // what the planes on it are doing
                 const watchlist_t *w = &u->watch;
-                if (!w->n) snprintf(d, sizeof d, UI_WIFI_PAGE ? "planes to follow: none" : "from the site");
-                else snprintf(d, sizeof d, RADAR_ROUND ? "%d: %d flying, %d near" : "%d set, %d flying, %d in range", w->n,
+                if (!w->n) snprintf(d, sizeof d, UI_WIFI_PAGE ? "还没有关注的飞机" : "来自网站");
+                else snprintf(d, sizeof d, RADAR_ROUND ? "%d 架：%d 在飞，%d 在附近" : "共 %d 架，%d 在飞，%d 在范围内", w->n,
                               watch_count(w, WATCH_AIR), watch_near(w));   // the round glass has a short row
                 desc = d;
             } else if (i == S_ABOUT) {                  // the version, and what the site has
                 const char *v = ui_version ? ui_version : "?";
-                int n = !u->newest[0] ? snprintf(d, sizeof d, "version %s", v)
-                      : ui_update(u) ? snprintf(d, sizeof d, "version %s, %s on the site", v, u->newest)
-                      : snprintf(d, sizeof d, "version %s, the newest", v);
+                int n = !u->newest[0] ? snprintf(d, sizeof d, "版本 %s", v)
+                      : ui_update(u) ? snprintf(d, sizeof d, "版本 %s，网站有 %s", v, u->newest)
+                      : snprintf(d, sizeof d, "版本 %s", v);
                 if (!RADAR_HAS_TOUCH && n > 0 && n < (int)sizeof d)   // no ABOUT to open: the key here
-                    snprintf(d + n, sizeof d - (size_t)n, ", FR24 key %s", u->net.has_key ? "stored" : "none");
+                    snprintf(d + n, sizeof d - (size_t)n, "，FR24 密钥%s", u->net.has_key ? "已存" : "无");
                 desc = d;
             }
             value_text(u, i, v, sizeof v);
@@ -875,7 +875,7 @@ void setup_draw(ui_t *u, canvas_t *cv)
                 small_key(u, &lc, SB_X + SB_W + 4, y + SK_Y, HIT_SINC + i, 1);
             } else if (ROWS[i].kind == K_BTN) {
                 /* a switch that is on is lit: ON and OFF in the same box read as nothing happened */
-                int pressed = ui_pressing(u) && u->t_hit == HIT_SBTN + i, on = !strcmp(v, "ON");
+                int pressed = ui_pressing(u) && u->t_hit == HIT_SBTN + i, on = !strcmp(v, "开");
 #if SET_ICONS
                 (void)on;
                 uint32_t lit = 0;                      // an LED event's row: ON in the event's own colour
@@ -894,15 +894,15 @@ void setup_draw(ui_t *u, canvas_t *cv)
             gfx_fill(&lc, PG_R - 3, ty, 2, th, C_QUIET, 200);
         }
     }
-    page_header(cv, "SETUP", RADAR_ROUND ? NULL : "DRAG TO SCROLL", C_FOCUS);
-    static const char *const L[] = { "VIEW", "DATA",
+    page_header(cv, "设置", RADAR_ROUND ? NULL : "上下拖动", C_FOCUS);
+    static const char *const L[] = { "显示", "数据",
 #if !RADAR_ROUND
-                                     "UNITS", "RADAR",
+                                     "单位", "雷达",
 #endif
 #if UI_EVENTS && !RADAR_ROUND
-                                     RADAR_HAS_LED ? "LED" : "ALARM",   /* the events, lit on the screen alone */
+                                     RADAR_HAS_LED ? "灯光" : "提醒",   /* the events, lit on the screen alone */
 #endif
-                                     "BACK" };
+                                     "返回" };
     bar(u, cv, L, TABS + 1, u->setup_tab);
 }
 
@@ -962,7 +962,7 @@ void setup_act(ui_t *u, int hit, int longp, ui_cmd_t *cmd)
     case S_UP:     c->up =(int16_t)(((c->up + dir * 15) % 360 + 360) % 360); break;
     case S_FLIP:
         c->flip ^= 1;
-        toast(u, c->flip ? "SCREEN FLIPPED" : "SCREEN NORMAL");
+        toast(u, c->flip ? "屏幕已翻转" : "屏幕已恢复");
         break;
     case S_BACKLIGHT:                                  // the next step down, from the dimmest back to full
         u->backlight = (uint8_t)((u->backlight + 1) % UI_BACKLIGHTS);
@@ -1017,7 +1017,7 @@ void setup_act(ui_t *u, int hit, int longp, ui_cmd_t *cmd)
     case S_LOST:      u->opt.lost ^= 1; cmd->opt = 1; return;
     case S_CONFLICT:  u->opt.conflict ^= 1; cmd->opt = 1; return;
     case S_SOURCE:
-        if (c->source == SRC_FREE && !u->net.has_key) { toast(u, "NO FR24 KEY: SEND IT FROM THE SITE"); return; }
+        if (c->source == SRC_FREE && !u->net.has_key) { toast(u, "没有 FR24 密钥，请从网站发送"); return; }
         c->source = c->source == SRC_FREE ? SRC_FR24 : SRC_FREE;
         cmd->refetch = 1;
         break;
@@ -1031,7 +1031,7 @@ void setup_act(ui_t *u, int hit, int longp, ui_cmd_t *cmd)
     case S_WATCH:  watch_open(u); return;
     case S_HELP:                                       // asked or not, a tap is an answer
         u->help = u->help == 1 ? 2 : 1;
-        toast(u, u->help == 1 ? "COUNTED: THANK YOU" : "NOT COUNTED");
+        toast(u, u->help == 1 ? "已参与统计，谢谢" : "不参与统计");
         cmd->help = 1;
         return;
     case S_WX_STORM: case S_WX_PRESSURE: case S_WX_AIR: case S_WX_RADIATION:
@@ -1053,14 +1053,14 @@ void setup_act(ui_t *u, int hit, int longp, ui_cmd_t *cmd)
     case S_LED_HOLD:  u->light.hold = (uint8_t)((u->light.hold + 1) % LIGHT_HOLDS); cmd->light = 1; return;
     case S_LED_TEST:
         cmd->light_test = 1;
-        toast(u, "LED: RED, GREEN, BLUE");
+        toast(u, "灯光：红、绿、蓝");
         return;
 #if RADAR_LED_RED_PIN
     case S_LED_RED:                                    // the other pin, and the test shows if it is red now
         u->light.red = (uint8_t)((u->light.red + 1) % LIGHT_REDS);
         cmd->light = 1;
         cmd->light_test = 1;
-        toast(u, "LED: RED, GREEN, BLUE");
+        toast(u, "灯光：红、绿、蓝");
         return;
 #endif
 #endif
@@ -1073,7 +1073,7 @@ void setup_act(ui_t *u, int hit, int longp, ui_cmd_t *cmd)
 
 void cal_draw(ui_t *u, canvas_t *cv)
 {
-    char buf[32];
+    char buf[64];
     int s = u->cal_step < CAL_POINTS ? u->cal_step : CAL_POINTS - 1;
     float x = (float)CAL_PT[s][0], y = (float)CAL_PT[s][1];
     float f = (float)(u->now % 1000u) / 1000.0f;
@@ -1083,24 +1083,24 @@ void cal_draw(ui_t *u, canvas_t *cv)
     gfx_ring(cv, x, y, 6.0f, 1.2f, C_PRIM, 240);
     if (u->t_down) gfx_disc(cv, x, y, 5.0f, C_FOCUS, 200);
     int ty = CAL_PT[s][1] <= GFX_H / 2 ? GFX_H / 2 + 26 : GFX_H / 2 - 66;
-    const char *t1 = "TOUCH ALIGNMENT";
+    const char *t1 = "触摸校准";
     micro_text(cv, GFX_W / 2 - micro_width(t1, 2) / 2, ty, t1, C_FOCUS, 250, 2);
-    const char *t2 = "PRESS AND HOLD THE CENTRE OF THE CROSS";
+    const char *t2 = "用指甲按住十字中心不放";
     micro_text(cv, GFX_W / 2 - micro_width(t2, 1) / 2, ty + 20, t2, C_DIM, 235, 1);
-    snprintf(buf, sizeof buf, "POINT %d OF %d", s + 1, CAL_POINTS);
+    snprintf(buf, sizeof buf, "第 %d 点，共 %d 点", s + 1, CAL_POINTS);
     micro_text(cv, GFX_W / 2 - micro_width(buf, 1) / 2, ty + 34, buf, C_PRIM, 240, 1);
     if (ui_screen_name) {
         /* a board sold with different screens: this page is the first thing after flashing,
          * the place to say how to pick the other ones */
-        const char *t4 = "SCREEN WRONG? PRESS BOOT";
+        const char *t4 = "画面不对？请按 BOOT 键";
         micro_text(cv, GFX_W / 2 - micro_width(t4, 1) / 2, ty + 48, t4, C_PRIM, 240, 1);
-        char t5[48];
-        snprintf(t5, sizeof t5, "NOW %s   HOLD BOOT: SKIP", ui_screen_name);
-        micro_text(cv, GFX_W / 2 - micro_width(t5, 1) / 2, ty + 57, t5, C_QUIET, 230, 1);
+        char t5[80];
+        snprintf(t5, sizeof t5, "当前：%s   长按 BOOT 跳过", ui_screen_name);
+        micro_text(cv, GFX_W / 2 - micro_width(t5, 1) / 2, ty + 60, t5, C_QUIET, 230, 1);
     }
 #if RADAR_HAS_BUTTON
     else {
-        const char *t4 = "BOOT BUTTON: SKIP";
+        const char *t4 = "按 BOOT 键跳过";
         micro_text(cv, GFX_W / 2 - micro_width(t4, 1) / 2, ty + 48, t4, C_QUIET, 230, 1);
     }
 #endif

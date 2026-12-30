@@ -85,6 +85,7 @@ static volatile int      s_demo_on;    // the demo sky is up: no WiFi set, or th
 static volatile int      s_screen = -1, s_screen_set = -1;   // the 2.8" CYD's screen revision: now, and what the site asks
 static char              s_home_ask[64];   // a home typed on the screen, for the fetch task to find. "": none
 #if DESK_SQUARE
+static volatile int      s_usb_scan;       // OWLOS SCAN: 1 asked, 2 running. the screen task answers it
 static uint8_t           s_ask_ships;      // s_home_ask is SHIPS' own point (SET's SHIPS AT), not home. under s_lock
 static sea_at_t          s_sea_at;         // where SHIPS looks (core/sea.h): store_load_sea_at. under s_lock
 static uint8_t           s_map_ships;      // and the planes or the ships on it: store_load_map_ships. the screen task's
@@ -94,7 +95,7 @@ static volatile int      s_sea_at_new;     // the site or the fetch task changed
 static uint8_t           s_map_light;      // the desk's MAP light or dark: store_load_map_light. the screen task's
 static int16_t           s_dome_up;        // SKY's dome turned this far: store_load_dome_up. the screen task's
 #endif
-static char              s_said[40];       // what the fetch task tells the screen: a home found, a watched plane
+static char              s_said[96];       // what the fetch task tells the screen: a home found, a watched plane
 static uint32_t          s_said_ms;        // for how long
 static volatile int      s_said_new;
 static watchlist_t       s_watch;          // the planes to follow (core/watch.h), under s_lock
@@ -395,7 +396,7 @@ static void geocode(void)
     asked_lat = c.lat;
     asked_lon = c.lon;
     asked_at = now_ms();
-    snprintf(s_osm_url, sizeof s_osm_url, "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=%.2f&lon=%.2f",
+    snprintf(s_osm_url, sizeof s_osm_url, "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=zh-CN,zh,en&lat=%.2f&lon=%.2f",
              (double)vague(c.lat), (double)vague(c.lon));
     const char *buf = s_osm;
     text_t t = { s_osm, 0, sizeof s_osm };
@@ -492,7 +493,7 @@ static void say_locked(const char *text, const char *shorter, uint32_t ms)
 static void home_say(const char *text)
 {
     lock();
-    say_locked(text, "HOME FOUND", 4000u);
+    say_locked(text, "已找到位置", 4000u);
     unlock();
 }
 
@@ -500,7 +501,7 @@ static void home_say(const char *text)
 static int search(const char *q)
 {
     int n = snprintf(s_osm_url, sizeof s_osm_url,
-                     "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=en&q=");
+                     "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=zh-CN,zh,en&q=");
     url_words(q, s_osm_url + n, (int)sizeof s_osm_url - n);
     text_t t = { s_osm, 0, sizeof s_osm };
     s_osm[0] = 0;
@@ -519,7 +520,7 @@ static int find_place(const char *ask, const char *here, const char *what, float
         ESP_LOGI(TAG, "%s from the screen: a point", what);
         return 1;
     }
-    if (!net_up()) { home_say("NO WIFI: TYPE LAT LON"); return 0; }
+    if (!net_up()) { home_say("没有 WiFi，请输入经纬度"); return 0; }
     const char *buf = s_osm;
     char slat[24] = "", slon[24] = "";
     int status = 0;
@@ -539,8 +540,8 @@ static int find_place(const char *ask, const char *here, const char *what, float
     }
     json_str(buf, "lon", slon, sizeof slon);
     ESP_LOGI(TAG, "%s from the screen: HTTP %d, %s", what, status, slat[0] ? "found" : "not found");
-    if (status != 200) { home_say("NO ANSWER: TRY AGAIN"); return 0; }
-    if (!slat[0] || !slon[0]) { home_say("NOT FOUND: TRY ANOTHER"); return 0; }
+    if (status != 200) { home_say("没有回应，请再试"); return 0; }
+    if (!slat[0] || !slon[0]) { home_say("找不到，换个写法试试"); return 0; }
     for (int i = 0; i < (int)(sizeof PLACE_KIND / sizeof PLACE_KIND[0]) && !place[0]; i++) json_str(buf, PLACE_KIND[i], place, psz);
     if (!place[0]) json_str(buf, "name", place, psz);
     json_str(buf, "country", country, csz);
@@ -564,16 +565,16 @@ static void sea_at_set(const sea_at_t *a)
 // SET's SHIPS AT, typed and found: the point SHIPS looks round from now on
 static void ships_found(const char *ask, const char *here)
 {
-    char said[64];                                     // "SHIPS AT " and a whole place: too wide, say_locked's shorter one
+    char said[96];                                     // "SHIPS AT " and a whole place: too wide, say_locked's shorter one
     sea_at_t a;
     memset(&a, 0, sizeof a);
     if (!find_place(ask, here, "ships' point", &a.lat, &a.lon, a.place, sizeof a.place, a.country, sizeof a.country)) return;
     a.own = 1;
     sea_at_set(&a);
-    if (a.place[0]) snprintf(said, sizeof said, "SHIPS AT %s", a.place);
-    else snprintf(said, sizeof said, "SHIPS AT %.2f %.2f", (double)a.lat, (double)a.lon);
+    if (a.place[0]) snprintf(said, sizeof said, "船舶位置：%s", a.place);
+    else snprintf(said, sizeof said, "船舶位置 %.2f %.2f", (double)a.lat, (double)a.lon);
     lock();
-    say_locked(said, "SHIPS POINT FOUND", 4000u);
+    say_locked(said, "已找到船舶位置", 4000u);
     unlock();
 }
 #endif
@@ -599,10 +600,11 @@ static void home_find(void)
 #endif
     float lat, lon;
     char place[sizeof s_cfg.place], country[sizeof s_cfg.country], said[sizeof s_said + 8];
-    if (!find_place(ask, here, "home", &lat, &lon, place, sizeof place, country, sizeof country)) return;
+    if (!find_place(ask, here, "home", &lat, &lon, place, sizeof place, country, sizeof country)) { printf("OWLOS HOME none\n"); return; }
     home_set(lat, lon, place, country);
-    if (place[0] || country[0]) snprintf(said, sizeof said, "HOME: %s", place[0] ? place : country);
-    else snprintf(said, sizeof said, "HOME %.4f %.4f", (double)lat, (double)lon);
+    printf("OWLOS HOME ok \"%s\" \"%s\"\n", place, country);
+    if (place[0] || country[0]) snprintf(said, sizeof said, "我的位置：%s", place[0] ? place : country);
+    else snprintf(said, sizeof said, "我的位置 %.4f %.4f", (double)lat, (double)lon);
     home_say(said);
 }
 
@@ -984,7 +986,7 @@ static void watch_lookup(sky_reader_t *rd, int planes_server)
         for (int k = 0; k < rd->n && !p; k++) if (watch_is(w, &rd->got[k])) p = &rd->got[k];
         if (p) how = p->ground ? "on the ground" : "in the air";
         light_news(watch_answer(w, kind, p, now, said, sizeof said), now);
-        if (said[0]) say_locked(said, "A WATCHED PLANE", 10000u);
+        if (said[0]) say_locked(said, "有关注的飞机", 10000u);
     }
     unlock();
     ESP_LOGI(TAG, "watch %s: %s by %s, %s%s%s", id, FREE_NAME[server], WATCH_KIND[kind], how, said[0] ? ": " : "", said);
@@ -1241,7 +1243,7 @@ static void fetch_task(void *arg)
         } else if (!up) {
             lock();
             s_sky.status = SKY_CONNECTING;
-            snprintf(s_sky.note, sizeof s_sky.note, "CONNECTING");
+            snprintf(s_sky.note, sizeof s_sky.note, "连接中");
             unlock();
             every = 1000;
         } else if (refused) {
@@ -1249,7 +1251,7 @@ static void fetch_task(void *arg)
             lock();
             s_sky.n = 0;
             s_sky.status = SKY_HTTP;                   // said on the screen as what is wrong, in the alarm colour
-            snprintf(s_sky.note, sizeof s_sky.note, "NOT AVAILABLE IN RUSIA");
+            snprintf(s_sky.note, sizeof s_sky.note, "在俄罗斯不可用");
             unlock();
             if (!said || now_ms() - said > 600000u) {
                 ESP_LOGW(TAG, "home is in Rusia: no planes and no map are asked");
@@ -1284,7 +1286,7 @@ static void fetch_task(void *arg)
                 n = sky_read_end(&rd, &s_sky);
                 if (n < 0) {
                     s_sky.status = SKY_PARSE;
-                    snprintf(s_sky.note, sizeof s_sky.note, "STRANGE ANSWER");
+                    snprintf(s_sky.note, sizeof s_sky.note, "数据看不懂");
                 } else {
                     snprintf(s_server, sizeof s_server, "%s", fr24 ? "FLIGHTRADAR24" : FREE_NAME[server]);
                     s_fetched = now;
@@ -1294,15 +1296,15 @@ static void fetch_task(void *arg)
                     light_hold(&s_light, LIGHT_RANGE, watch_near(&s_watch) > 0, now);
                     light_sky(&s_light, &s_light_cfg, &s_sky, unit_km(c.dist_unit), now);   // an emergency, a plane near
                     if (came[0]) {
-                        say_locked(came, "A WATCHED PLANE", 10000u);
+                        say_locked(came, "有关注的飞机", 10000u);
                         ESP_LOGI(TAG, "watch: %s", came);
                     }
                     if (pick) s_watch_pick = pick;
                 }
             } else {
                 s_sky.status = SKY_HTTP;
-                if (status) snprintf(s_sky.note, sizeof s_sky.note, "%s HTTP %d", fr24 ? "FR24" : FREE_NAME[server], status);
-                else snprintf(s_sky.note, sizeof s_sky.note, "%s NO ANSWER", fr24 ? "FR24" : FREE_NAME[server]);
+                if (status) snprintf(s_sky.note, sizeof s_sky.note, "%s 错误 %d", fr24 ? "FR24" : FREE_NAME[server], status);
+                else snprintf(s_sky.note, sizeof s_sky.note, "%s 没有回应", fr24 ? "FR24" : FREE_NAME[server]);
             }
             s_http = status;
             sky_forget(&s_sky, now);
@@ -1609,6 +1611,25 @@ static void on_line(const char *line)
     if (!strncmp(line, "OWLOS HELLO", 11)) { say_ready(); return; }
     if (!strncmp(line, "OWLOS GET", 9)) { s_wxpage_told = -1; say_cfg(); return; }
     if (!strcmp(line, "OWLOS SKIP")) { s_skip_align = 1; return; }
+    // the Chinese build's flashing script (tools/flash.ps1): the networks heard, how the network and the sky are, a home by name
+    if (!strcmp(line, "OWLOS SCAN")) { s_usb_scan = 1; return; }
+    if (!strcmp(line, "OWLOS NET")) {
+        lock();
+        const int st = s_sky.status, planes = s_sky.n;
+        unlock();
+        printf("OWLOS NET up=%d why=%d sky=%d planes=%d\n", net_up(), net_why(), st, planes);
+        return;
+    }
+    if (!strncmp(line, "OWLOS FIND ", 11)) {
+        lock();
+        snprintf(s_home_ask, sizeof s_home_ask, "%s", line + 11);
+#if DESK_SQUARE
+        s_ask_ships = 0;
+#endif
+        unlock();
+        xTaskNotifyGive(s_fetch);
+        return;
+    }
 #if RADAR_OVERLAY
     // the test sky (see skyplay_load): bit 0 keep the sky now, bits 1.. 1 off / 2 on, 0 leave
 #if DISP_JC8012
@@ -2168,7 +2189,7 @@ static void pick_screen(int screen, uint32_t now, const char *by)
 #if RADAR_HAS_BUTTON
     ui_screen_name = disp_profile_name();
 #endif
-    snprintf(s_ui.toast, sizeof s_ui.toast, "SCREEN %s", disp_profile_name());
+    snprintf(s_ui.toast, sizeof s_ui.toast, "屏幕：%s", disp_profile_name());
     s_ui.toast_until = now + 3000u;
     ESP_LOGI(TAG, "%s: the screen is now %s, saved", by, disp_profile_name());
 }
@@ -3563,7 +3584,21 @@ static void ui_task(void *arg)
             if (planes && !s_ui.sel) s_ui.sel = s_watch_pick;
             s_watch_pick = 0;
         }
+        if (s_usb_scan == 1) { net_scan_request(now); s_usb_scan = 2; }
         net_scan_poll(now);
+        if (s_usb_scan == 2 && !net_scanning()) {      // said in hex: a name may have anything in it
+            ap_t *aps = malloc(sizeof *aps * UI_APS);  // only now: the heap is short
+            int n = 0;
+            const int st = aps ? net_scan_get(aps, &n) : SCAN_FAILED;
+            for (int i = 0; i < n; i++) {
+                printf("wifi_ap rssi=%d open=%d hex=", aps[i].rssi, aps[i].open);
+                for (const char *q = aps[i].ssid; *q; q++) printf("%02x", (unsigned char)*q);
+                printf("\n");
+            }
+            printf("wifi_scan done count=%d\n", st == SCAN_DONE ? n : -1);
+            free(aps);
+            s_usb_scan = 0;
+        }
         if (dirty && now - dirty > 3000u) {           // holding + is one flash write, not twenty
             store_save_cfg(&s_ui.cfg);
             dirty = 0;

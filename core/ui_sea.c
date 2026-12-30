@@ -36,7 +36,7 @@ static uint32_t sea_colour(const vessel_t *v)
 
 const char *const *sea_legend(void)
 {
-    static const char *const L[4] = { "MISC", "TANK", "CARGO", "PAX" };   /* as short as the heights, or it finds no room */
+    static const char *const L[4] = { "其他", "油轮", "货船", "客船" };   /* as short as the heights, or it finds no room */
     return L;
 }
 
@@ -52,9 +52,9 @@ void sea_line(const vessel_t *v, char *buf, int sz)
 {
     const char *nav = sea_nav_name(v);
     if (v->kind == SEAK_ATON) snprintf(buf, (size_t)sz, "%s", sea_type_name(v));
-    else if (vessel_moving(v)) snprintf(buf, (size_t)sz, "%.1f KN", v->sog10 * 0.1);
-    else if (nav && (v->nav == 1 || v->nav == 5 || v->nav == 6)) snprintf(buf, (size_t)sz, "%s", v->nav == 1 ? "ANCHOR" : nav);
-    else snprintf(buf, (size_t)sz, "STOPPED");
+    else if (vessel_moving(v)) snprintf(buf, (size_t)sz, "%.1f节", v->sog10 * 0.1);
+    else if (nav && (v->nav == 1 || v->nav == 5 || v->nav == 6)) snprintf(buf, (size_t)sz, "%s", v->nav == 1 ? "抛锚" : nav);
+    else snprintf(buf, (size_t)sz, "停止");
 }
 
 const vessel_t *sea_picked(const ui_t *u)
@@ -86,17 +86,17 @@ void sea_status(const ui_t *u, char *buf, int sz, int *bad)
     const sea_t *s = u->sea;
     *bad = 0;
     if (u->net.demo) {
-        snprintf(buf, (size_t)sz, u->net.configured ? "NO WIFI" : "NO SETUP YET");
+        snprintf(buf, (size_t)sz, u->net.configured ? "没有 WiFi" : "还没设置");
     } else if (!u->net.wifi) {
-        snprintf(buf, (size_t)sz, "NO WIFI");
+        snprintf(buf, (size_t)sz, "没有 WiFi");
         *bad = 1;
     } else if (!s || (s->status == SEA_WAIT && !s->updated)) {
-        snprintf(buf, (size_t)sz, "OPEN WATERS...");
+        snprintf(buf, (size_t)sz, "OpenWaters 请求中");
     } else if (s->status == SEA_OK) {
-        snprintf(buf, (size_t)sz, "OPEN WATERS %uS", (unsigned)((u->now - s->updated) / 1000u));
+        snprintf(buf, (size_t)sz, "OpenWaters %u秒", (unsigned)((u->now - s->updated) / 1000u));
     } else {
-        if (s->http && s->http != 200) snprintf(buf, (size_t)sz, "OPEN WATERS %d", s->http);
-        else snprintf(buf, (size_t)sz, s->status == SEA_PARSE ? "OPEN WATERS BAD ANSWER" : "OPEN WATERS NO ANSWER");
+        if (s->http && s->http != 200) snprintf(buf, (size_t)sz, "OpenWaters 错误%d", s->http);
+        else snprintf(buf, (size_t)sz, s->status == SEA_PARSE ? "OpenWaters 数据有误" : "OpenWaters 没有回应");
         *bad = 1;
     }
 }
@@ -171,7 +171,7 @@ void sea_frame(ui_t *u)
         if (i < 0 || (j >= 0 && i == sel)) continue;
         if (i != sel && (u->cfg.labels || s->v[i].kind == SEAK_ATON)) continue;
         sea_spot_t *sp = &u->sea_spot[i];
-        char nb[12], l2[24];
+        char nb[24], l2[48];
 #if RADAR_EPAPER                                       /* paper: the name alone, in its bold letters (sea_paper) */
         int w = font_width(&FONT_PAPER_S, sea_name(&s->v[i], nb, sizeof nb));
         if (w > SEA_PAPER_LW) w = SEA_PAPER_LW;
@@ -355,7 +355,7 @@ void sea_draw(ui_t *u, canvas_t *cv)
         const int ta = sp->ly < sp->y ? sp->ly : sp->y, tb = sp->ly + LABEL_H > sp->y ? sp->ly + LABEL_H : sp->y;
         if (!gfx_touches(cv, ta - 2, tb + 2)) continue;
         const uint32_t col = sea_colour(v);
-        char nb[12], l2[24];
+        char nb[24], l2[48];
         const label_ink_t ink = label_card(u, cv, sp->lx, sp->ly, sp->lw, col, v->mmsi == u->sea_sel);
         font_text_clip(cv, LABEL_F, sp->lx + 3, sp->ly, sea_name(v, nb, sizeof nb), ink.name, 255, LABEL_W);
         sea_line(v, l2, sizeof l2);
@@ -401,7 +401,7 @@ void sea_paper(ui_t *u, canvas_t *cv)
         const float dx = nx - sp->x, dy = ny - sp->y, l = sqrtf(dx * dx + dy * dy);
         if (l > 9.0f) gfx_line(cv, sp->x + dx / l * 7.0f, sp->y + dy / l * 7.0f, nx, ny, 1.0f, P_BLACK, 255);
         gfx_fill(cv, sp->lx, sp->ly, sp->lw, LABEL_H, bg, 255);
-        char nb[12];
+        char nb[24];
         font_text_clip(cv, &FONT_PAPER_S, sp->lx + 3, sp->ly + (LABEL_H - FONT_LINE_H(&FONT_PAPER_S)) / 2, sea_name(v, nb, sizeof nb), fg, 255, sp->lw - 5);
     }
 }
@@ -479,31 +479,31 @@ void sea_ghosts(ui_t *u, canvas_t *cv)
 static void sea_buttons(ui_t *u, canvas_t *cv)
 {
     if (!gfx_touches(cv, BTN_Y - 1, BTN_Y + BTN_H + 1)) return;
-    button(cv, TX - 3, BTN_Y, BTN2_W, BTN_H, "NEXT", ui_pressing(u) && u->t_hit == HIT_BTN + 1 ? 2 : 0);
-    button(cv, TX - 3 + BTN2_W + 3, BTN_Y, BTN2_W, BTN_H, "X", ui_pressing(u) && u->t_hit == HIT_BTN + 2 ? 2 : 0);
+    button(cv, TX - 3, BTN_Y, BTN2_W, BTN_H, "下个", ui_pressing(u) && u->t_hit == HIT_BTN + 1 ? 2 : 0);
+    button(cv, TX - 3 + BTN2_W + 3, BTN_Y, BTN2_W, BTN_H, "关闭", ui_pressing(u) && u->t_hit == HIT_BTN + 2 ? 2 : 0);
 }
 
 // the nearest ships, the radar's list with the speed where it has the height
 static void sea_overview(ui_t *u, canvas_t *cv)
 {
-    char buf[32], d[16];
+    char buf[64], d[32];
     const int wide = PANEL_WIDE, ns = u->sea ? sea_ships(u) : 0;
-    if (!ui_update(u) || square_look(u)) panel_title(u, cv, "SHIPS", NULL);   // a newer version: over the radar its note is the title (main_draw)
+    if (!ui_update(u) || square_look(u)) panel_title(u, cv, "船舶", NULL);   // a newer version: over the radar its note is the title (main_draw)
     if (gfx_touches(cv, 19, 47)) {                     // how many, in what range
         snprintf(buf, sizeof buf, "%d", sea_count(u));
         font_text(cv, &FONT_LARGE, TX - 1, 19, buf, C_FOCUS, 255);
         const int w = font_width(&FONT_LARGE, buf);
         fmt_dist(u, range_km(&u->cfg), d, sizeof d);
-        snprintf(buf, sizeof buf, "IN %s", d);
+        snprintf(buf, sizeof buf, "%s内", d);
         if (wide) {
-            font_text(cv, &FONT_SMALL, TX + w + 6, 21, "SHIPS", C_PRIM, 245);
+            font_text(cv, &FONT_SMALL, TX + w + 6, 21, "艘船", C_PRIM, 245);
             font_text(cv, &FONT_SMALL, TX + w + 6, 33, buf, C_DIM, 240);
         } else {
-            micro_text(cv, TX + w + 4, 27, "SHIPS", C_PRIM, 240, 1);
-            micro_text(cv, TX + w + 4, 35, buf, C_DIM, 230, 1);
+            micro_text(cv, TX + w + 4, 26, "艘船", C_PRIM, 240, 1);
+            micro_text(cv, TX + w + 4, 36, buf, C_DIM, 230, 1);
         }
     }
-    const int cy = wide ? 48 : 41, py = wide ? 64 : 52;   // the town is in the corner: its country and the point here
+    const int cy = wide ? 48 : 47, py = wide ? 64 : 60;   // the town is in the corner: its country and the point here
     if (mid_country(u)[0] && gfx_touches(cv, cy, cy + (wide ? 14 : 10)))   // SHIPS' own point: its own
         font_text_clip(cv, wide ? &FONT_MEDIUM : &FONT_SMALL, TX, cy, mid_country(u), C_DIM, 235, TX2 - TX);
     if (gfx_touches(cv, py, py + (wide ? 10 : 6))) {
@@ -511,16 +511,16 @@ static void sea_overview(ui_t *u, canvas_t *cv)
         if (wide) font_text(cv, &FONT_SMALL, TX, py, buf, C_QUIET, 240);
         else micro_text(cv, TX, py, buf, C_QUIET, 230, 1);
     }
-    const int hy = wide ? 79 : 60;
+    const int hy = wide ? 79 : 69;
     if (gfx_touches(cv, hy - 3, hy + 9)) {
-        hud_text(cv, TX, hy, "NEAREST", C_QUIET, 230);
+        hud_text(cv, TX, hy, "最近的", C_QUIET, 230);
         if (wide) {
             const char *du = unit_name(u->cfg.dist_unit);
-            if (NEAR_TYPE) hud_text(cv, NEAR_TYPE_X, hy, "TYPE", C_QUIET, 230);
-            hud_text(cv, NEAR_ALT_R - hud_width("KN"), hy, "KN", C_QUIET, 230);
+            if (NEAR_TYPE) hud_text(cv, NEAR_TYPE_X, hy, "类型", C_QUIET, 230);
+            hud_text(cv, NEAR_ALT_R - hud_width("节"), hy, "节", C_QUIET, 230);
             hud_text(cv, NEAR_DIST_R - hud_width(du), hy, du, C_QUIET, 230);
         }
-        gfx_hline(cv, TX, TX2, hy + (HUD_BIG ? 9 : 7), C_QUIET, 110);
+        gfx_hline(cv, TX, TX2, hy + (HUD_BIG ? 9 : 10), C_QUIET, 110);
     }
     const int ny = (NEAR_H - 14) / 2;
     for (int k = 0; k < NEAR_N && k < ns; k++) {
@@ -528,7 +528,7 @@ static void sea_overview(ui_t *u, canvas_t *cv)
         const int y = NEAR_Y0 + k * NEAR_H;
         if (!gfx_touches(cv, y - 1, y + NEAR_H - 2)) continue;
         if (ui_pressing(u) && u->t_hit == HIT_ROW + k) gfx_fill(cv, TX - 2, y - 1, TX2 - TX + 4, NEAR_H - 1, C_PRIM, 60);
-        char nb[12];
+        char nb[24];
         fmt_dist(u, v->dist, d, sizeof d);
         char *sp = strchr(d, ' ');
         if (sp) *sp = 0;                               // just the number: the unit is over the column
@@ -550,14 +550,14 @@ static void sea_overview(ui_t *u, canvas_t *cv)
         font_text(cv, &FONT_SMALL, NEAR_DIST_R - font_width(&FONT_SMALL, d), y + ny + 3, d, C_DIM, 240);
     }
     if (!ns && gfx_touches(cv, NEAR_Y0 + 4, NEAR_Y0 + 14)) {
-        const char *s = u->sea && u->sea->updated ? "NO SHIPS IN RANGE" : "WAITING";
+        const char *s = u->sea && u->sea->updated ? "附近没有船" : "等待数据";
         if (wide) font_text(cv, &FONT_SMALL, TX, NEAR_Y0 + 4, s, C_DIM, 240);
         else micro_text(cv, TX, NEAR_Y0 + 4, s, C_DIM, 230, 1);
     }
     // where the radar has its buttons: whose ships these are, as Open Waters asks
     const int ay = BTN_Y + BTN_H / 2 - (wide ? 6 : 3);
     if (gfx_touches(cv, ay - 2, ay + 12)) {
-        const char *a = "AIS: OPEN WATERS";
+        const char *a = "OpenWaters";
         if (wide) font_text(cv, &FONT_SMALL, TX, ay, a, C_QUIET, 235);
         else micro_text(cv, TX, ay, a, C_QUIET, 230, 1);
     }
@@ -566,12 +566,12 @@ static void sea_overview(ui_t *u, canvas_t *cv)
 // the picked ship's card: what it is, how it goes, where to, how big; the radar's card's shape
 static void sea_card(ui_t *u, canvas_t *cv, const vessel_t *v)
 {
-    char buf[40], b2[16], nb[12];
+    char buf[80], b2[32], nb[24];
     const int wide = PANEL_WIDE, dest = v->dest[0] != 0, moving = vessel_moving(v);
     const uint32_t col = sea_colour(v);
     const char *nav = sea_nav_name(v);
     if (!wide) panel_title(u, cv, sea_type_name(v), NULL);   // the 2.8": what it is, the corner has the way home
-    else panel_title(u, cv, "TRACKING", sea_type_name(v));
+    else panel_title(u, cv, "跟踪中", sea_type_name(v));
     const int y0 = (wide ? 52 : 46) + (dest ? 14 : 0), vy = y0 + (wide ? 12 : 9);   // the speed's caption, and the speed
     if (gfx_touches(cv, 19, vy + 26)) {
         font_text_clip(cv, &FONT_MEDIUM, TX, wide ? 19 : 21, sea_name(v, nb, sizeof nb), C_FOCUS, 255, PW - 10);
@@ -584,14 +584,14 @@ static void sea_card(ui_t *u, canvas_t *cv, const vessel_t *v)
         }
         // under way its speed, big; else what it is doing instead, as its crew set it: MOORED, AT ANCHOR. a buoy neither
         if (v->kind != SEAK_ATON) {
-            const char *cap = moving ? "SPEED, KN" : "STATUS";
+            const char *cap = moving ? "航速（节）" : "状态";
             if (wide) font_text(cv, &FONT_SMALL, TX, y0 + 1, cap, C_QUIET, 240);
             else micro_text(cv, TX, y0 + 2, cap, C_QUIET, 230, 1);
             if (moving) {
                 snprintf(buf, sizeof buf, "%.1f", v->sog10 * 0.1);
                 font_text(cv, &FONT_LARGE, TX - 1, vy, buf, col, 255);
             } else {
-                const char *st = nav && v->nav ? nav : (v->has & SEA_SOG) ? "STOPPED" : "NO DATA";
+                const char *st = nav && v->nav ? nav : (v->has & SEA_SOG) ? "停止" : "无数据";
                 const int sc = micro_width(st, 2) <= TX2 - TX ? 2 : 1;   // NOT UNDER COMMAND: small, or it runs off
                 micro_text(cv, TX, vy + 3, st, col, 245, sc);
             }
@@ -599,34 +599,35 @@ static void sea_card(ui_t *u, canvas_t *cv, const vessel_t *v)
     }
     int y = y0 + (wide ? 42 : 38);                     // what is known of it, most wanted first
     if (nav && moving && v->nav)                       // standing still it is said big above; under way by engine goes without saying
-        y = panel_row(cv, y, "NAV", nav, v->nav == 14 || v->nav == 2 || v->nav == 6 ? C_ALARM : C_PRIM);
+        y = panel_row(cv, y, "状态", nav, v->nav == 14 || v->nav == 2 || v->nav == 6 ? C_ALARM : C_PRIM);
     if (v->has & SEA_COG && vessel_moving(v)) {
         snprintf(buf, sizeof buf, "%03d\xC2\xB0", (int)lroundf(v->cog10 * 0.1f) % 360);
-        y = panel_row(cv, y, "COG", buf, C_PRIM);
+        y = panel_row(cv, y, "航向", buf, C_PRIM);
     }
     if (v->has & SEA_HDG) {
         snprintf(buf, sizeof buf, "%03d\xC2\xB0", (int)v->heading);
-        y = panel_row(cv, y, "HDG", buf, C_PRIM);
+        y = panel_row(cv, y, "船首", buf, C_PRIM);
     }
     if (v->has & SEA_DIM) {
-        snprintf(buf, sizeof buf, "%u X %u M", (unsigned)v->len, (unsigned)v->beam);
-        y = panel_row(cv, y, "SIZE", buf, C_PRIM);
+        snprintf(buf, sizeof buf, "%u×%u米", (unsigned)v->len, (unsigned)v->beam);
+        y = panel_row(cv, y, "尺寸", buf, C_PRIM);
     }
     if (v->has & SEA_DRAUGHT) {
-        snprintf(buf, sizeof buf, "%.1f M", v->draught10 * 0.1);
-        y = panel_row(cv, y, "DRFT", buf, C_PRIM);
+        snprintf(buf, sizeof buf, "%.1f 米", v->draught10 * 0.1);
+        y = panel_row(cv, y, "吃水", buf, C_PRIM);
     }
     fmt_dist(u, v->dist, b2, sizeof b2);
     const float brg = wrap360(atan2f(v->x, v->y) / D2R);
-    snprintf(buf, sizeof buf, "%s %03d\xC2\xB0", b2, (int)lroundf(brg) % 360);
-    y = panel_row(cv, y, "DIST", buf, C_PRIM);
+    for (char *q = b2; *q; q++) if (*q == ' ') { memmove(q, q + 1, strlen(q)); break; }
+    snprintf(buf, sizeof buf, "%s%s", b2, compass8(brg));
+    y = panel_row(cv, y, "距离", buf, C_PRIM);
     const uint32_t age = (u->now - v->seen) / 1000u;   // as old as Open Waters said when it was asked, and older since
-    if (age < 90u) snprintf(buf, sizeof buf, "%uS AGO", (unsigned)age);
-    else if (age < 5400u) snprintf(buf, sizeof buf, "%u MIN AGO", (unsigned)(age / 60u));
-    else snprintf(buf, sizeof buf, "%u H AGO", (unsigned)(age / 3600u));
-    y = panel_row(cv, y, "SEEN", buf, age < 600u ? C_DIM : C_LOW);
+    if (age < 90u) snprintf(buf, sizeof buf, "%u 秒前", (unsigned)age);
+    else if (age < 5400u) snprintf(buf, sizeof buf, "%u 分前", (unsigned)(age / 60u));
+    else snprintf(buf, sizeof buf, "%u 时前", (unsigned)(age / 3600u));
+    y = panel_row(cv, y, "更新", buf, age < 600u ? C_DIM : C_LOW);
     const char *via = sea_src_name(v->src);            // whose receivers heard it: Open Waters' terms ask it said
-    if (via) panel_row(cv, y, "VIA", via, C_DIM);
+    if (via) panel_row(cv, y, "来源", via, C_DIM);
     sea_buttons(u, cv);
 }
 

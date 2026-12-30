@@ -336,58 +336,58 @@ int sea_class(const vessel_t *v)
 const char *sea_type_name(const vessel_t *v)
 {
     const int t = v->type;
-    if (v->kind == SEAK_SAR) return "SEARCH AND RESCUE";
+    if (v->kind == SEAK_SAR) return "搜救";
     if (v->kind == SEAK_ATON) {                         // ITU-R M.1371's aids to navigation
-        if (t >= 20 && t <= 23) return "CARDINAL BUOY";
-        if (t == 24) return "PORT BUOY";
-        if (t == 25) return "STARBOARD BUOY";
-        if (t == 26 || t == 27) return "CHANNEL BUOY";
-        if (t == 28) return "DANGER BUOY";
-        if (t == 29) return "SAFE WATER BUOY";
-        if (t == 30) return "SPECIAL BUOY";
-        if (t == 31) return "LIGHT VESSEL";
-        if (t >= 9 && t <= 19) return "BEACON";
-        if (t >= 5 && t <= 8) return "LIGHT";
-        if (t == 2) return "RACON";
-        if (t == 3) return "STRUCTURE";
-        return "AID TO NAVIGATION";
+        if (t >= 20 && t <= 23) return "方位浮标";
+        if (t == 24) return "左侧浮标";
+        if (t == 25) return "右侧浮标";
+        if (t == 26 || t == 27) return "航道浮标";
+        if (t == 28) return "危险浮标";
+        if (t == 29) return "安全水域浮标";
+        if (t == 30) return "专用浮标";
+        if (t == 31) return "灯船";
+        if (t >= 9 && t <= 19) return "立标";
+        if (t >= 5 && t <= 8) return "灯塔";
+        if (t == 2) return "雷达信标";
+        if (t == 3) return "海上设施";
+        return "助航标志";
     }
-    if (t >= 20 && t <= 29) return "WING IN GROUND";
-    if (t >= 40 && t <= 49) return "HIGH SPEED CRAFT";
-    if (t >= 60 && t <= 69) return "PASSENGER";
-    if (t >= 70 && t <= 79) return "CARGO";
-    if (t >= 80 && t <= 89) return "TANKER";
+    if (t >= 20 && t <= 29) return "地效船";
+    if (t >= 40 && t <= 49) return "高速船";
+    if (t >= 60 && t <= 69) return "客船";
+    if (t >= 70 && t <= 79) return "货船";
+    if (t >= 80 && t <= 89) return "油轮";
     switch (t) {
-    case 30: return "FISHING";
+    case 30: return "渔船";
     case 31:
-    case 32: return "TOWING";
-    case 33: return "DREDGER";
-    case 34: return "DIVING";
-    case 35: return "MILITARY";
-    case 36: return "SAILING";
-    case 37: return "PLEASURE CRAFT";
-    case 50: return "PILOT";
-    case 51: return "SEARCH AND RESCUE";
-    case 52: return "TUG";
-    case 53: return "PORT TENDER";
-    case 54: return "ANTI-POLLUTION";
-    case 55: return "LAW ENFORCEMENT";
-    case 58: return "MEDICAL";
-    default: return "VESSEL";
+    case 32: return "拖带船";
+    case 33: return "挖泥船";
+    case 34: return "潜水作业船";
+    case 35: return "军舰";
+    case 36: return "帆船";
+    case 37: return "游艇";
+    case 50: return "引航船";
+    case 51: return "搜救";
+    case 52: return "拖轮";
+    case 53: return "港口供应船";
+    case 54: return "防污染船";
+    case 55: return "执法船";
+    case 58: return "医疗船";
+    default: return "船";
     }
 }
 
 const char *sea_nav_name(const vessel_t *v)
 {
-    static const char *const N[16] = { "UNDER WAY", "AT ANCHOR", "NOT UNDER COMMAND", "RESTRICTED", "CONSTRAINED", "MOORED",
-                                       "AGROUND", "FISHING", "SAILING", NULL, NULL, NULL, NULL, NULL, "AIS-SART ACTIVE", NULL };
+    static const char *const N[16] = { "航行中", "抛锚", "失控", "操纵受限", "吃水受限", "系泊",
+                                       "搁浅", "捕鱼中", "风帆航行", NULL, NULL, NULL, NULL, NULL, "求救信号", NULL };
     return v->has & SEA_NAV ? N[v->nav & 15] : NULL;
 }
 
 const char *sea_src_name(int src)
 {
     switch (src) {
-    case SEAS_OPENWATERS:   return "OPEN WATERS";
+    case SEAS_OPENWATERS:   return "OpenWaters";
     case SEAS_AISHUB:       return "AISHUB";
     case SEAS_AISSTREAM:    return "AISSTREAM";
     case SEAS_BARENTSWATCH: return "BARENTSWATCH";

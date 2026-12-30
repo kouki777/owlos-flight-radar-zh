@@ -150,7 +150,8 @@ static inline uint32_t *gfx_row(const canvas_t *cv, int y)
 // is any of the rows ya..yb inside this strip?
 static inline int gfx_touches(const canvas_t *cv, int ya, int yb)
 {
-    return GFX_Z(yb) + GFX_SCALED >= cv->y0 && GFX_Z(ya) < cv->y0 + cv->h;
+    /* a Chinese character is taller than the letters the rows here were cut for: a few rows more each way */
+    return GFX_Z(yb) + GFX_SCALED + 5 >= cv->y0 && GFX_Z(ya) - 4 < cv->y0 + cv->h;
 }
 
 /* the layout's row the strip's row r is in (a glass row, counted from the strip's first), and the first and last

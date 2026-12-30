@@ -163,9 +163,9 @@ static const char MPH_LANDS[]  = "us gb lr pr gu vi as mp ";
 static const char MS_LANDS[]   = "no se fi dk is ee lv lt by ua kz uz kg tj tm am az ge md jp kr cn ";
 static const char INCH_LANDS[] = "us lr pr gu vi as mp ";
 static const char *const TEMP_NAME[TEMP_UNITS] = { "", "\xC2\xB0" "C", "\xC2\xB0" "F" };
-static const char *const PRES_NAME[PRES_UNITS] = { "", "HPA", "MMHG", "INHG" };
-static const char *const WIND_NAME[WIND_UNITS] = { "", "KM/H", "M/S", "MPH", "KT" };
-static const char *const RAIN_NAME[RAIN_UNITS] = { "", "MM", "IN" };
+static const char *const PRES_NAME[PRES_UNITS] = { "", "百帕", "毫米汞柱", "英寸汞柱" };
+static const char *const WIND_NAME[WIND_UNITS] = { "", "公里/时", "米/秒", "英里/时", "节" };
+static const char *const RAIN_NAME[RAIN_UNITS] = { "", "毫米", "英寸" };
 
 static int cc_in(const char *cc, const char *lands)
 {
@@ -196,7 +196,7 @@ void wx_unit_text(const ui_t *u, int which, char *b, int sz)
     const uint8_t set[4] = { u->units.temp, u->units.pres, u->units.wind, u->units.rain };
     const char *name = NAMES[which & 3][wx_unit(u, which)];
     if (set[which & 3]) snprintf(b, (size_t)sz, "%s", name);
-    else snprintf(b, (size_t)sz, "AUTO %s", name);
+    else snprintf(b, (size_t)sz, "自动 %s", name);
 }
 
 void wx_unit_next(ui_t *u, int which)
@@ -242,7 +242,7 @@ static int w_of(int kmh)
 static void fmt_p(char *b, int sz, float p, int unit)
 {
     if (W.pu == PRES_INHG) {
-        if (unit) snprintf(b, (size_t)sz, "%.2f INHG", (double)p);
+        if (unit) snprintf(b, (size_t)sz, "%.2f 英寸汞柱", (double)p);
         else snprintf(b, (size_t)sz, "%.2f", (double)p);
     } else if (unit) snprintf(b, (size_t)sz, "%d %s", (int)lroundf(p), PRES_NAME[W.pu]);
     else snprintf(b, (size_t)sz, "%d", (int)lroundf(p));
@@ -250,14 +250,14 @@ static void fmt_p(char *b, int sz, float p, int unit)
 // a change of it, signed
 static void fmt_dp(char *b, int sz, float d)
 {
-    if (W.pu == PRES_INHG) snprintf(b, (size_t)sz, "%+.2f INHG", (double)d);
+    if (W.pu == PRES_INHG) snprintf(b, (size_t)sz, "%+.2f 英寸汞柱", (double)d);
     else snprintf(b, (size_t)sz, "%+d %s", (int)lroundf(d), PRES_NAME[W.pu]);
 }
 // rain or snow: 4.3 MM, 0.17 IN
 static void fmt_r(char *b, int sz, int mm10)
 {
-    if (W.ru == RAIN_IN) snprintf(b, (size_t)sz, "%.2f IN", (double)mm10 / 254.0);
-    else snprintf(b, (size_t)sz, "%d.%d MM", mm10 / 10, mm10 % 10);
+    if (W.ru == RAIN_IN) snprintf(b, (size_t)sz, "%.2f 英寸", (double)mm10 / 254.0);
+    else snprintf(b, (size_t)sz, "%d.%d 毫米", mm10 / 10, mm10 % 10);
 }
 static void units_of(const ui_t *u)
 {
@@ -578,12 +578,12 @@ void wx_pic(canvas_t *cv, int kind, int night, float cx, float cy, float s, floa
 static uint32_t aqi_colour(int aqi) { return AQI_C[aqi_level(aqi)]; }
 static const char *aqi_word(int aqi)
 {
-    return aqi < 20 ? "GOOD" : aqi < 40 ? "FAIR" : aqi < 60 ? "MODERATE" : aqi < 80 ? "POOR" : aqi < 100 ? "VERY POOR" : "EXTREME";
+    return aqi < 20 ? "优" : aqi < 40 ? "良" : aqi < 60 ? "一般" : aqi < 80 ? "较差" : aqi < 100 ? "很差" : "极差";
 }
 static uint32_t uv_colour(int uv10) { return UV_C[uv_level(uv10)]; }
 static const char *uv_word(int uv10)
 {
-    return uv10 < 30 ? "LOW" : uv10 < 60 ? "MODERATE" : uv10 < 80 ? "HIGH" : uv10 < 110 ? "VERY HIGH" : "EXTREME";
+    return uv10 < 30 ? "弱" : uv10 < 60 ? "中等" : uv10 < 80 ? "强" : uv10 < 110 ? "很强" : "极强";
 }
 
 /* a scale of its steps in their colours, best to worst, the one now lit and standing taller: where the value is
@@ -604,10 +604,10 @@ static void scale_bar(canvas_t *cv, int x, int y, int w, int n, int lv, const ui
 const char *alert_word(const wx_alert_t *a, int k)
 {
     switch (k) {
-    case WXA_STORM:    return a->thunder ? "THUNDER" : "STORM";
-    case WXA_PRESSURE: return "PRESSURE";
-    case WXA_AIR:      return "AIR";
-    default:           return "RADIATION";
+    case WXA_STORM:    return a->thunder ? "雷暴" : "大风";
+    case WXA_PRESSURE: return "气压";
+    case WXA_AIR:      return "空气";
+    default:           return "辐射";
     }
 }
 
@@ -615,11 +615,11 @@ void alert_said(const wx_alert_t *a, int k, char *b, int sz)
 {
     switch (k) {
     case WXA_STORM:
-        snprintf(b, (size_t)sz, "%s %s", a->thunder ? "THUNDER" : "STORM", a->hour[k] ? "AHEAD" : "NOW");
+        snprintf(b, (size_t)sz, "%s %s", a->thunder ? "雷暴" : "大风", a->hour[k] ? "将至" : "现在");
         break;
-    case WXA_PRESSURE: snprintf(b, (size_t)sz, a->value[k] < 0 ? "PRESSURE FALLING" : "PRESSURE RISING"); break;
-    case WXA_AIR:      snprintf(b, (size_t)sz, a->level[k] == WXA_RED ? "VERY POOR AIR" : "POOR AIR"); break;
-    default:           snprintf(b, (size_t)sz, "RADIATION HIGH"); break;
+    case WXA_PRESSURE: snprintf(b, (size_t)sz, a->value[k] < 0 ? "气压骤降" : "气压骤升"); break;
+    case WXA_AIR:      snprintf(b, (size_t)sz, a->level[k] == WXA_RED ? "空气很差" : "空气较差"); break;
+    default:           snprintf(b, (size_t)sz, "辐射偏高"); break;
     }
 }
 
@@ -637,8 +637,8 @@ static void wind_arrow(canvas_t *cv, float x, float y, int from_deg, int kmh, in
             x1 - dx * 3.5f - nx * 3.0f, y1 - dy * 3.5f - ny * 3.0f, col, a);
 }
 
-static const char *const KIND_NAME[WX_KINDS] = { "CLEAR", "PARTLY CLOUDY", "CLOUDY", "FOG", "DRIZZLE", "RAIN", "SNOW", "THUNDER" };
-static const char *const WDAY[7] = { "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN" };
+static const char *const KIND_NAME[WX_KINDS] = { "晴", "多云", "阴", "雾", "毛毛雨", "雨", "雪", "雷暴" };
+static const char *const WDAY[7] = { "周一", "周二", "周三", "周四", "周五", "周六", "周日" };
 
 static void fmt_t(char *b, int sz, int t10) { snprintf(b, (size_t)sz, "%d\xC2\xB0", (int)lroundf(t_of(t10))); }
 
@@ -661,7 +661,7 @@ static int clock_hour(const weather_t *w, int tt) { return (int)local_hours(w, (
 static int sun_next(const weather_t *w, char *key, int ksz, char *val, int vsz)
 {
     if (!W.sun_utc) return 0;
-    snprintf(key, (size_t)ksz, W.sun_rise ? "SUNRISE" : "SUNSET");
+    snprintf(key, (size_t)ksz, W.sun_rise ? "日出" : "日落");
     int64_t s = ((int64_t)W.sun_utc + (int64_t)w->utc_min * 60) % 86400;
     if (s < 0) s += 86400;
     snprintf(val, (size_t)vsz, "%02d:%02d", (int)(s / 3600), (int)(s / 60 % 60));
@@ -862,7 +862,7 @@ static void dial_core(ui_t *u, canvas_t *cv, const weather_t *w)
 {
     const int cx = W.cx;
     if (!strip_has(cv, (float)(SCY - W_CORE), (float)(SCY + W_CORE))) return;
-    char s[8];
+    char s[16];
     const int night = W.t->el[(int)W.now_deg % 360] < -1;
     wx_pic(cv, w->now_kind, night, (float)cx, (float)SCY - W_CORE * 0.68f, W_CORE * 0.5f, W.anim, 255);
     snprintf(s, sizeof s, "%d", (int)lroundf(t_of(w->now_t10)));
@@ -884,7 +884,7 @@ static void dial_core(ui_t *u, canvas_t *cv, const weather_t *w)
 static int prow(canvas_t *cv, int y, const char *key, const char *value, uint32_t c)
 {
     if (PANEL_WIDE) font_text(cv, &FONT_SMALL, TX, y, key, C_DIM, 255);
-    else micro_text(cv, TX, y + 3, key, C_DIM, 240, 1);
+    else micro_text(cv, TX + 1, y + 3, key, C_DIM, 240, 1);
     font_text(cv, &FONT_SMALL, TX2 - font_width(&FONT_SMALL, value), y, value, c, 255);
     return y + FONT_LINE_H(&FONT_SMALL) + (PANEL_WIDE ? 2 : 1);
 }
@@ -898,9 +898,9 @@ static int panel_frame(ui_t *u, canvas_t *cv)
 #else
     const int end = RADAR_HAS_TOUCH ? RDOTS_X - 4 : TX2;
 #endif
-    if (PANEL_WIDE) font_text(cv, &FONT_SMALL, TX, 4, "OWLOS WEATHER", C_FOCUS, 245);
-    else micro_text(cv, TX, 7, "WEATHER", C_FOCUS, 240, 1);
-    const int tw = PANEL_WIDE ? font_width(&FONT_SMALL, "OWLOS WEATHER") : micro_width("WEATHER", 1);
+    if (PANEL_WIDE) font_text(cv, &FONT_SMALL, TX, 4, "天气", C_FOCUS, 245);
+    else micro_text(cv, TX, 7, "天气", C_FOCUS, 240, 1);
+    const int tw = PANEL_WIDE ? font_width(&FONT_SMALL, "天气") : micro_width("天气", 1);
     if (end - TX - tw - 4 > 4) gfx_hatch(cv, TX + tw + 4, 7, end - TX - tw - 4, 5, C_QUIET, 130);
     gfx_hline(cv, TX, end, 15, C_QUIET, 150);
 #if DESK_SQUARE
@@ -932,27 +932,28 @@ static void pressure_arrow(canvas_t *cv, float x, float y, int down, uint32_t c)
  * how far. wide -1: tighter still, no unit (the desk boards' column, beside the drawer's tab) */
 static void alert_detail(const weather_t *w, const wx_alert_t *a, int k, char *b, int sz, int wide)
 {
-    char when[12];
+    char when[24];
     if (a->hour[k]) {
         const int h = (int)local_hours(w, w->at + (uint32_t)a->hour[k] * 3600u);
-        snprintf(when, sizeof when, "%s %02d:00", k == WXA_PRESSURE ? "BY" : "AT", h);
-    } else snprintf(when, sizeof when, "NOW");
-    char d[20];
+        snprintf(when, sizeof when, "%s %02d:00", k == WXA_PRESSURE ? "到" : "在", h);
+    } else snprintf(when, sizeof when, "现在");
+    char d[40];
     switch (k) {
     case WXA_STORM:
         if (a->thunder) snprintf(b, (size_t)sz, "%s", when);
-        else if (wide > 0) snprintf(b, (size_t)sz, "GUSTS %d %s %s", w_of(a->value[k]), WIND_NAME[W.wu], when);
-        else if (wide == 0) snprintf(b, (size_t)sz, "%d %s %s", w_of(a->value[k]), WIND_NAME[W.wu], when);
-        else snprintf(b, (size_t)sz, "%d %s", w_of(a->value[k]), when);   // -1, tighter still: the wind's row has no unit either
+        else if (wide > 0) snprintf(b, (size_t)sz, "阵风 %d %s %s", w_of(a->value[k]), WIND_NAME[W.wu], when);
+        else if (a->hour[k]) snprintf(b, (size_t)sz, "%02d:00 达 %d", (int)local_hours(w, w->at + (uint32_t)a->hour[k] * 3600u), w_of(a->value[k]));
+        else snprintf(b, (size_t)sz, "现在 %d", w_of(a->value[k]));   // -1, tighter still: the wind's row has no unit either
         break;
     case WXA_PRESSURE:
         fmt_dp(d, sizeof d, dp_of(a->value[k], w));
+        if (wide <= 0) { char *sp = strchr(d, ' '); if (sp) *sp = 0; }   // the narrow panel: the number alone
         snprintf(b, (size_t)sz, "%s %s", d, when);
         break;
-    case WXA_AIR:      snprintf(b, (size_t)sz, wide < 0 ? "%d %s" : "INDEX %d %s", a->value[k], when); break;
+    case WXA_AIR:      snprintf(b, (size_t)sz, wide <= 0 ? "%d %s" : "指数 %d %s", a->value[k], when); break;
     default:
-        if (wide) snprintf(b, (size_t)sz, "%d.%02d \xC2\xB5SV/H, %d KM", a->value[k] / 1000, a->value[k] % 1000 / 10, w->gamma_km);
-        else snprintf(b, (size_t)sz, "%d.%02d USV/H", a->value[k] / 1000, a->value[k] % 1000 / 10);
+        if (wide) snprintf(b, (size_t)sz, "%d.%02d 微西弗/时，%d 公里", a->value[k] / 1000, a->value[k] % 1000 / 10, w->gamma_km);
+        else snprintf(b, (size_t)sz, "%d.%02d 微西弗/时", a->value[k] / 1000, a->value[k] % 1000 / 10);
         break;
     }
 }
@@ -976,7 +977,7 @@ static int dial_left(int y0, int y1)
 static void corners(ui_t *u, canvas_t *cv, const weather_t *w)
 {
     if (RADAR_ROUND || !gfx_touches(cv, 0, LOOK_Y + LOOK_H + 2 * FONT_LINE_H(&FONT_SMALL))) return;   // the round glass has no corners
-    char v[24] = { 0 };
+    char v[48] = { 0 };
     if (w) {
         const float h = local_hours(w, w->updated ? w->updated : w->at);
         snprintf(v, sizeof v, "OPEN-METEO %02d:%02d", (int)h, (int)(fmodf(h, 1.0f) * 60.0f));   // its licence asks for the name
@@ -996,7 +997,7 @@ static void corners(ui_t *u, canvas_t *cv, const weather_t *w)
 #else
     if (u->cfg.place[0]) font_text_clip(cv, &FONT_SMALL, 6, 4, u->cfg.place, C_FOCUS, 245, view_cx(u) - 40);
     if (w) micro_text(cv, 6, 6 + FONT_LINE_H(&FONT_SMALL), v, C_DIM, 220, 1);
-    look_button(u, cv, "WEATHER", 0);
+    look_button(u, cv, "天气", 0);
 #endif
 }
 
@@ -1004,7 +1005,7 @@ static void corners(ui_t *u, canvas_t *cv, const weather_t *w)
  * and every strip of a frame comes through here */
 static void panel(ui_t *u, canvas_t *cv, const weather_t *w)
 {
-    char v[32];
+    char v[64];
     const int wide = PANEL_WIDE, step = FONT_LINE_H(&FONT_SMALL) + (wide ? 2 : 1);
 #define HERE(y, h) gfx_touches(cv, (y) - 1, (y) + (h) + 1)
     int y = panel_frame(u, cv);
@@ -1013,12 +1014,12 @@ static void panel(ui_t *u, canvas_t *cv, const weather_t *w)
     y += FONT_LINE_H(kf) + (wide ? 4 : 2);
     if (HERE(y, step)) {
         fmt_t(v, sizeof v, w->feels10);
-        prow(cv, y, wide ? "FEELS LIKE" : "FEELS", v, temp_colour(w->feels10));
+        prow(cv, y, wide ? "体感" : "体感", v, temp_colour(w->feels10));
     }
     y += step;
     if (HERE(y, step)) {
         snprintf(v, sizeof v, "%d%%", w->humidity);
-        prow(cv, y, "HUMIDITY", v, C_FOCUS);
+        prow(cv, y, "湿度", v, C_FOCUS);
     }
     y += step;
     if (HERE(y, step)) {
@@ -1028,7 +1029,7 @@ static void panel(ui_t *u, canvas_t *cv, const weather_t *w)
             else snprintf(v, sizeof v, "%s %d-%d", from, w_of(w->wind_kmh), w_of(w->gust_kmh));
         } else if (wide) snprintf(v, sizeof v, "%s %d %s", from, w_of(w->wind_kmh), WIND_NAME[W.wu]);
         else snprintf(v, sizeof v, "%s %d", from, w_of(w->wind_kmh));
-        prow(cv, y, "WIND", v, w->gust_kmh >= 50 ? C_LOW : C_FOCUS);
+        prow(cv, y, "风", v, w->gust_kmh >= 50 ? C_LOW : C_FOCUS);
     }
     y += step;
     /* pressure: an arrow the way it goes over the next hours, amber or red as far as it goes to warn of.
@@ -1038,7 +1039,7 @@ static void panel(ui_t *u, canvas_t *cv, const weather_t *w)
     if (HERE(y, step)) {
         const int lv = all.level[WXA_PRESSURE], d = all.value[WXA_PRESSURE];
         fmt_p(v, sizeof v, p_of(w->now_hpa10, w->now_t10), wide);
-        prow(cv, y, "PRESSURE", v, lv ? alert_colour(lv) : C_FOCUS);
+        prow(cv, y, "气压", v, lv ? alert_colour(lv) : C_FOCUS);
         if (d <= -20 || d >= 20) pressure_arrow(cv, (float)(TX2 - font_width(&FONT_SMALL, v) - 12), (float)y + 3.0f, d < 0, lv ? alert_colour(lv) : C_DIM);
     }
     y += step;
@@ -1047,7 +1048,7 @@ static void panel(ui_t *u, canvas_t *cv, const weather_t *w)
         if (HERE(y, step + 5)) {
             if (wide) snprintf(v, sizeof v, "%s %d.%d", aqi_word(w->aqi), w->pm25_10 / 10, w->pm25_10 % 10);
             else snprintf(v, sizeof v, "%s", aqi_word(w->aqi));
-            prow(cv, y, wide ? "AIR PM2.5" : "AIR", v, aqi_colour(w->aqi));
+            prow(cv, y, wide ? "空气 PM2.5" : "空气", v, aqi_colour(w->aqi));
             scale_bar(cv, TX, y + step + 1, TX2 - TX, 6, aqi_level(w->aqi), AQI_C);
         }
         y += step + 5;
@@ -1055,18 +1056,18 @@ static void panel(ui_t *u, canvas_t *cv, const weather_t *w)
     if ((wide && !GLASS_SHORT) || w->uv10 >= 30) {   // a short glass, as a narrow panel: the UV only when it is high
         if (HERE(y, step + 5)) {
             snprintf(v, sizeof v, "%d %s", (w->uv10 + 5) / 10, uv_word(w->uv10));
-            prow(cv, y, "UV", v, w->uv10 >= 30 ? uv_colour(w->uv10) : C_FOCUS);
+            prow(cv, y, "紫外线", v, w->uv10 >= 30 ? uv_colour(w->uv10) : C_FOCUS);
             scale_bar(cv, TX, y + step + 1, TX2 - TX, 5, uv_level(w->uv10), UV_C);
         }
         y += step + 5;
     }
     /* the background radiation at the nearest station: ordinary is a tenth of a microsievert an hour. till a source
      * gives it, the sun's next rise or set in its place */
-    char sk[12];
+    char sk[24];
     if (w->gamma_nsv) {
         if (HERE(y, step)) {
-            snprintf(v, sizeof v, wide ? "%d.%02d \xC2\xB5SV/H" : "%d.%02d", w->gamma_nsv / 1000, w->gamma_nsv % 1000 / 10);
-            prow(cv, y, "RADIATION", v, w->gamma_nsv >= 1000 ? C_ALARM : w->gamma_nsv >= 300 ? C_LOW : C_FOCUS);
+            snprintf(v, sizeof v, wide ? "%d.%02d 微西弗/时" : "%d.%02d", w->gamma_nsv / 1000, w->gamma_nsv % 1000 / 10);
+            prow(cv, y, "辐射", v, w->gamma_nsv >= 1000 ? C_ALARM : w->gamma_nsv >= 300 ? C_LOW : C_FOCUS);
         }
         y += step;
     } else if (!GLASS_SHORT && sun_next(w, sk, sizeof sk, v, sizeof v)) {   // a short glass: the graph's suns say it
@@ -1078,21 +1079,21 @@ static void panel(ui_t *u, canvas_t *cv, const weather_t *w)
         for (int i = 0; i < WX_HOURS; i++) if (w->hour[i].rain10 >= 2) { rain_at = i; break; }
         if (rain_at >= 0) {
             const float h = local_hours(w, w->at + (uint32_t)rain_at * 3600u);
-            snprintf(v, sizeof v, rain_at ? (wide ? "FROM %02d:00" : "%02d:00") : "NOW", (int)h);
-        } else snprintf(v, sizeof v, wide ? "NONE TODAY" : "NONE");
-        prow(cv, y, w->hour[rain_at >= 0 ? rain_at : 0].kind == WX_SNOW ? "SNOW" : "RAIN", v, rain_at >= 0 ? RAIN_C : C_DIM);
+            snprintf(v, sizeof v, rain_at ? (wide ? "%02d:00 起" : "%02d:00") : "现在", (int)h);
+        } else snprintf(v, sizeof v, wide ? "今天无雨" : "无雨");
+        prow(cv, y, w->hour[rain_at >= 0 ? rain_at : 0].kind == WX_SNOW ? "降雪" : "降雨", v, rain_at >= 0 ? RAIN_C : C_DIM);
     }
     y += step;
     // the warnings SET leaves on, each in a box that breathes, never blinks: what, then how much and when
     for (int k = 0; k < WXA_KINDS; k++) {
-        const int lv = u->alert.level[k], lh = wide ? FONT_LINE_H(&FONT_SMALL) : 8, bh = 2 * lh + 8;
+        const int lv = u->alert.level[k], lh = wide ? FONT_LINE_H(&FONT_SMALL) : 10, bh = 2 * lh + 6;
         if (!lv) continue;
         if (GLASS_SHORT && y + 2 + bh > WX_FOOT) break;   // a short glass: the boxes that fit, the worst is on the dial too
         y += 2;
         if (HERE(y, bh)) {
             const float b = 0.5f + 0.5f * sinf((float)u->now / 1000.0f * 2.0f);
             const uint32_t c = alert_colour(lv);
-            char head[24];
+            char head[48];
             alert_said(&u->alert, k, head, sizeof head);
             alert_detail(w, &u->alert, k, v, sizeof v, wide);
             chamfer_box(cv, TX - 3, y, PW - 6, bh, c, (int)(18.0f + 26.0f * b), c, (int)(140.0f + 115.0f * b));
@@ -1109,10 +1110,10 @@ static void panel(ui_t *u, canvas_t *cv, const weather_t *w)
     y += 2;
     if (GLASS_SHORT && y + (wide ? FONT_LINE_H(&FONT_SMALL) : 9) + 4 + 12 > WX_FOOT) return;   // no day fits under it: no heading
     if (HERE(y, step)) {
-        if (wide) font_text(cv, &FONT_SMALL, TX, y, "NEXT DAYS", C_PRIM, 255);
-        else micro_text(cv, TX, y + 2, "NEXT DAYS", C_PRIM, 255, 1);
+        if (wide) font_text(cv, &FONT_SMALL, TX, y, "未来几天", C_PRIM, 255);
+        else micro_text(cv, TX, y + 2, "未来几天", C_PRIM, 255, 1);
     }
-    y += (wide ? FONT_LINE_H(&FONT_SMALL) : 9) + 1;
+    y += (wide ? FONT_LINE_H(&FONT_SMALL) : 11) + 1;
     gfx_hline(cv, PX + 2, PX + PW - 2, y, C_QUIET, 160);
     y += 3;
     int nd = WX_DAYS, rh = (WX_FOOT - y) / nd;
@@ -1123,8 +1124,8 @@ static void panel(ui_t *u, canvas_t *cv, const weather_t *w)
         const int ty = y + (rh - FONT_LINE_H(&FONT_SMALL)) / 2;
         if (wide) font_text(cv, &FONT_SMALL, TX, ty, WDAY[d->wday % 7], C_DIM, 255);
         else micro_text(cv, TX, y + rh / 2 - 3, WDAY[d->wday % 7], C_DIM, 255, 1);
-        wx_pic(cv, d->kind, 0, (float)(TX + (wide ? 44 : 24)), (float)y + rh * 0.5f, (float)rh * 0.95f, W.anim, 255);
-        char hi[8], lo[8], both[20];
+        wx_pic(cv, d->kind, 0, (float)(TX + (wide ? 44 : 30)), (float)y + rh * 0.5f, (float)rh * 0.95f, W.anim, 255);
+        char hi[16], lo[16], both[40];
         fmt_t(hi, sizeof hi, d->hi10);
         fmt_t(lo, sizeof lo, d->lo10);
         snprintf(both, sizeof both, wide ? "%s / %s" : "%s/%s", hi, lo);
@@ -1140,7 +1141,7 @@ static void panel(ui_t *u, canvas_t *cv, const weather_t *w)
 /* what an item is in the pixel font, its value under it with its unit small after it, and for the air and the UV
  * their scale under that */
 typedef struct {
-    char key[24], val[24], unit[8];
+    char key[32], val[32], unit[16];
     uint32_t c;
     int lv, arrow;                 /* a warning's level round it; the pressure's way, -1 down, 1 up */
     int sn, slv;                   /* the scale's steps and the one now, sn 0: none */
@@ -1191,9 +1192,9 @@ void civil_date(int64_t days, int *y, int *m, int *d)
 }
 
 #if RADAR_EPAPER || WX_HUD
-static const char *const WDAY_FULL[7] = { "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" };
-static const char *const MONTH[12] = { "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST",
-                                       "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER" };
+__attribute__((unused)) static const char *const WDAY_FULL[7] = { "星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日" };
+__attribute__((unused)) static const char *const MONTH[12] = { "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月",
+                                       "9月", "10月", "11月", "12月" };
 #endif
 
 #if WX_HUD
@@ -1213,6 +1214,9 @@ static int hud_x(int y0, int y1)
         const float dy = (float)y + 0.5f - (float)SCY;
         if (fabsf(dy) < r) x = fmaxf(x, (float)W.cx + gfx_sqrt(r * r - dy * dy));
     }
+#if DESK_SQUARE
+    if (y1 > DRAWER_Y - 2 && y0 < DRAWER_Y + DRAWER_H + 2 && x < (float)(TX - 1)) x = (float)(TX - 1);   // clear of the drawer's tab
+#endif
     return (int)ceilf(x) + 6;
 }
 
@@ -1279,7 +1283,7 @@ static int hud_baro(canvas_t *cv, const weather_t *w, float xc, int y, float r)
             const float f = (float)k / 10.0f, an = 3.14159265f * (1.0f - f), l = k % 5 ? 3.0f : 6.0f;
             gfx_line(cv, xc + cosf(an) * (r - l), yc - sinf(an) * (r - l), xc + cosf(an) * r, yc - sinf(an) * r, k % 5 ? 1.0f : 1.4f, C_DIM, 230);
         }
-        char v[12];
+        char v[24];
         for (int i = 0; i < 2 && r >= 26.0f; i++) {   // the scale's ends inside it by the hub, where there is room
             if (W.pu == PRES_INHG) snprintf(v, sizeof v, "%.1f", (double)(i ? lo + span : lo));
             else fmt_p(v, sizeof v, i ? lo + span : lo, 0);
@@ -1300,7 +1304,7 @@ static int hud_baro(canvas_t *cv, const weather_t *w, float xc, int y, float r)
         gfx_disc(cv, xc, yc, 3.0f, C_FOCUS, 255);
     }
     // under the hub: the value, its unit and its way; then by how much and when
-    char v[24], d[24];
+    char v[48], d[48];
     fmt_p(v, sizeof v, now, 0);
     const int vw = font_width(&FONT_MEDIUM, v), uw = micro_width(PRES_NAME[W.pu], 1), dp = (int)lroundf(to - now);
     const int vy = (int)yc + 5, way = dp <= -2 ? -1 : dp >= 2 ? 1 : 0;
@@ -1313,9 +1317,9 @@ static int hud_baro(canvas_t *cv, const weather_t *w, float xc, int y, float r)
         if (way) pressure_arrow(cv, (float)x, (float)vy + 4.0f, way < 0, lv ? alert_colour(lv) : C_DIM);
     }
     const int ty = vy + FONT_LINE_H(&FONT_MEDIUM) + 1;
-    if (W.pu == PRES_INHG) snprintf(d, sizeof d, "%+.2f BY %02d:00", (double)(to - now), clock_hour(w, at));
-    else if (dp) snprintf(d, sizeof d, "%+d BY %02d:00", dp, clock_hour(w, at));
-    else snprintf(d, sizeof d, "STEADY");
+    if (W.pu == PRES_INHG) snprintf(d, sizeof d, "%+.2f 到 %02d:00", (double)(to - now), clock_hour(w, at));
+    else if (dp) snprintf(d, sizeof d, "%+d 到 %02d:00", dp, clock_hour(w, at));
+    else snprintf(d, sizeof d, "平稳");
     if (gfx_touches(cv, ty, ty + FONT_LINE_H(&FONT_SMALL))) font_text(cv, &FONT_SMALL, (int)xc - font_width(&FONT_SMALL, d) / 2, ty, d, lv ? alert_colour(lv) : C_DIM, 255);
     return ty + FONT_LINE_H(&FONT_SMALL) + 3;
 }
@@ -1355,7 +1359,7 @@ static void hud_rose(canvas_t *cv, const weather_t *w, float cx, float base, flo
     gfx_tri(cv, cx + dx * (r - 2.0f), cy + dy * (r - 2.0f), cx + dx * (r - 8.0f) - dy * 3.5f, cy + dy * (r - 8.0f) + dx * 3.5f,
             cx + dx * (r - 8.0f) + dy * 3.5f, cy + dy * (r - 8.0f) - dx * 3.5f, C_FOCUS, 255);
     gfx_disc(cv, cx, cy, 2.4f, C_FOCUS, 255);
-    char v[24];
+    char v[48];
     if (w->gust_kmh >= w->wind_kmh + 10) snprintf(v, sizeof v, "%s %d-%d", compass8((float)w->wind_from), w_of(w->wind_kmh), w_of(w->gust_kmh));
     else snprintf(v, sizeof v, "%s %d", compass8((float)w->wind_from), w_of(w->wind_kmh));
     const int vy = (int)base + 5;
@@ -1370,7 +1374,7 @@ static void hud_rose(canvas_t *cv, const weather_t *w, float cx, float base, flo
  * its sky and its warmest in columns, its coldest against the right edge */
 static void wx_hud(ui_t *u, canvas_t *cv, const weather_t *w)
 {
-    char v[40], k[16];
+    char v[80], k[32];
     const int small = GFX_H < 300;                     // the 2.8": half the room, the same table with less in it
     const int x1 = GFX_W - 8;
 #if DESK_SQUARE
@@ -1387,9 +1391,9 @@ static void wx_hud(ui_t *u, canvas_t *cv, const weather_t *w)
         const int64_t s = (int64_t)u->net.utc + (int64_t)w->utc_min * 60, days = s / 86400;
         int yy, mm, dd;
         civil_date(days, &yy, &mm, &dd);
-        snprintf(v, sizeof v, "%s %d %s %d", WDAY_FULL[(days + 3) % 7], dd, MONTH[(mm + 11) % 12], yy);
+        snprintf(v, sizeof v, "%d年%d月%d日 %s", yy, mm, dd, WDAY_FULL[(days + 3) % 7]);
         if (font_width(&FONT_SMALL, v) > x1 - hud_x(y, y + FONT_LINE_H(&FONT_SMALL))) {   // as short as the room asks
-            snprintf(v, sizeof v, "%.3s %d %.3s %d", WDAY_FULL[(days + 3) % 7], dd, MONTH[(mm + 11) % 12], yy);
+            snprintf(v, sizeof v, "%d月%d日 %s", mm, dd, WDAY[(days + 3) % 7]);
         }
         font_text(cv, &FONT_SMALL, x1 - font_width(&FONT_SMALL, v), y, v, C_FOCUS, 255);
     }
@@ -1401,11 +1405,11 @@ static void wx_hud(ui_t *u, canvas_t *cv, const weather_t *w)
     if (gfx_touches(cv, y, y + FONT_LINE_H(&FONT_MEDIUM))) font_text_clip(cv, kf, kx, ky, kind, C_FOCUS, 255, x1 - kx);
     y += FONT_LINE_H(&FONT_MEDIUM) + 2;
     fmt_t(v, sizeof v, w->feels10);
-    y = hud_row(cv, y, small ? "FEELS" : "FEELS LIKE", v, C_FOCUS);   // the theme's colours; the warnings' the one accent
+    y = hud_row(cv, y, small ? "体感" : "体感", v, C_FOCUS);   // the theme's colours; the warnings' the one accent
     snprintf(v, sizeof v, "%d%%", w->humidity);
-    y = hud_row(cv, y, "HUMIDITY", v, C_FOCUS);
+    y = hud_row(cv, y, "湿度", v, C_FOCUS);
     if (small) {                                       // no room for the rose: the wind a row
-        snprintf(k, sizeof k, "WIND %s", compass8((float)w->wind_from));
+        snprintf(k, sizeof k, "%s风", compass8((float)w->wind_from));
         if (w->gust_kmh >= w->wind_kmh + 10) snprintf(v, sizeof v, "%d-%d", w_of(w->wind_kmh), w_of(w->gust_kmh));
         else snprintf(v, sizeof v, "%d", w_of(w->wind_kmh));
         y = hud_row(cv, y, k, v, w->gust_kmh >= 75 ? C_LOW : C_FOCUS);
@@ -1413,20 +1417,20 @@ static void wx_hud(ui_t *u, canvas_t *cv, const weather_t *w)
     if (w->aqi != WX_NONE) {
         if (small) snprintf(v, sizeof v, "%s", aqi_word(w->aqi));
         else snprintf(v, sizeof v, "%s %d.%d", aqi_word(w->aqi), w->pm25_10 / 10, w->pm25_10 % 10);
-        y = hud_row(cv, y, small ? "AIR" : "AIR PM2.5", v, w->aqi >= 60 ? alert_colour(w->aqi >= 80 ? WXA_RED : WXA_AMBER) : C_FOCUS);
+        y = hud_row(cv, y, small ? "空气" : "空气 PM2.5", v, w->aqi >= 60 ? alert_colour(w->aqi >= 80 ? WXA_RED : WXA_AMBER) : C_FOCUS);
     } else if (w->uv10 >= 30) {
         snprintf(v, sizeof v, "%d %s", (w->uv10 + 5) / 10, uv_word(w->uv10));
-        y = hud_row(cv, y, "UV", v, w->uv10 >= 80 ? C_LOW : C_FOCUS);
+        y = hud_row(cv, y, "紫外线", v, w->uv10 >= 80 ? C_LOW : C_FOCUS);
     }
     if (w->gamma_nsv) {
-        snprintf(v, sizeof v, small ? "%d.%02d" : "%d.%02d \xC2\xB5SV/H", w->gamma_nsv / 1000, w->gamma_nsv % 1000 / 10);
-        y = hud_row(cv, y, small ? "\xC2\xB5SV/H" : "RADIATION", v, w->gamma_nsv >= 1000 ? C_ALARM : w->gamma_nsv >= 300 ? C_LOW : C_FOCUS);
+        snprintf(v, sizeof v, small ? "%d.%02d" : "%d.%02d 微西弗/时", w->gamma_nsv / 1000, w->gamma_nsv % 1000 / 10);
+        y = hud_row(cv, y, small ? "微西弗/时" : "辐射", v, w->gamma_nsv >= 1000 ? C_ALARM : w->gamma_nsv >= 300 ? C_LOW : C_FOCUS);
     } else if (sun_next(w, k, sizeof k, v, sizeof v)) {
         y = hud_row(cv, y, k, v, C_FOCUS);
     }
     for (int i = 0; i < WXA_KINDS; i++) {              // the warnings SET leaves on, in their colours, no box: what, how much, when
         if (!u->alert.level[i] || i == WXA_PRESSURE) continue;   // the pressure's is the barometer's
-        char head[24];
+        char head[48];
         alert_said(&u->alert, i, head, sizeof head);
         alert_detail(w, &u->alert, i, v, sizeof v, !small);
         const uint32_t c = alert_colour(u->alert.level[i]);
@@ -1438,9 +1442,9 @@ static void wx_hud(ui_t *u, canvas_t *cv, const weather_t *w)
 #endif
         if (gfx_touches(cv, y, y + 2 * lh)) {
             font_text(cv, &FONT_SMALL, hud_x(y, y + lh), y, head, c, 255);
-            font_text(cv, &FONT_SMALL, x1 - font_width(&FONT_SMALL, v), y + lh, v, c, 235);
+            font_text(cv, &FONT_SMALL, x1 - font_width(&FONT_SMALL, v), y + lh + 2, v, c, 235);
         }
-        y += 2 * lh + 3;
+        y += 2 * lh + 4;
     }
     /* the next days at the foot over the buttons, as low as they go: their rows first worked out from there up. the
      * indicators get what is between. the 2.8"'s foot has no room for them: as its panel, it goes without */
@@ -1490,8 +1494,8 @@ static int room_at(int y, int h)
 // the first of the ways to say a value that fits its room (b2 none: the first anyway); the unit goes where it does not fit
 static void fit(item_t *it, const font_t *f, int room, const char *a, const char *b2)
 {
-    snprintf(it->val, sizeof it->val, "%s", a);
-    if (b2 && item_w(it, f) > room) snprintf(it->val, sizeof it->val, "%s", b2);
+    snprintf(it->val, sizeof it->val, "%.31s", a);
+    if (b2 && item_w(it, f) > room) snprintf(it->val, sizeof it->val, "%.31s", b2);
     if (item_w(it, f) > room) it->unit[0] = 0;
 }
 
@@ -1518,28 +1522,28 @@ static void hud(ui_t *u, canvas_t *cv, const weather_t *w)
     int room[4];
     for (int i = 0; i < 4; i++) room[i] = room_at(y0 + i * step, ih) - in;
     item_t L[4], R[4];
-    char a[24], b[16];
+    char a[48], b[32];
     memset(L, 0, sizeof L);
     memset(R, 0, sizeof R);
     wx_alert_t all;
     wx_alerts(w, WXA_ALL, &all);                       // the numbers say what the forecast says, as the panel's rows do
-    snprintf(L[0].key, sizeof L[0].key, wide ? "FEELS LIKE" : "FEELS");
+    snprintf(L[0].key, sizeof L[0].key, wide ? "体感" : "体感");
     fmt_t(L[0].val, sizeof L[0].val, w->feels10);
     L[0].c = temp_colour(w->feels10);
-    snprintf(L[1].key, sizeof L[1].key, "HUMIDITY");
+    snprintf(L[1].key, sizeof L[1].key, "湿度");
     snprintf(L[1].val, sizeof L[1].val, "%d%%", w->humidity);
     L[1].c = C_FOCUS;
     int rain_at = -1;
     for (int i = 0; i < WX_HOURS; i++) if (w->hour[i].rain10 >= 2) { rain_at = i; break; }
-    snprintf(L[2].key, sizeof L[2].key, w->hour[rain_at >= 0 ? rain_at : 0].kind == WX_SNOW ? "SNOW" : "RAIN");
+    snprintf(L[2].key, sizeof L[2].key, w->hour[rain_at >= 0 ? rain_at : 0].kind == WX_SNOW ? "降雪" : "降雨");
     if (rain_at > 0) {
-        snprintf(a, sizeof a, "FROM %02d:00", clock_hour(w, rain_at));
+        snprintf(a, sizeof a, "%02d:00 起", clock_hour(w, rain_at));
         snprintf(b, sizeof b, "%02d:00", clock_hour(w, rain_at));
         fit(&L[2], vf, room[2], a, b);
-    } else snprintf(L[2].val, sizeof L[2].val, rain_at == 0 ? "NOW" : "NONE");
+    } else snprintf(L[2].val, sizeof L[2].val, rain_at == 0 ? "现在" : "无雨");
     L[2].c = rain_at >= 0 ? RAIN_C : C_DIM;
     if (u->alert.thunder) L[2].lv = u->alert.level[WXA_STORM];
-    snprintf(L[3].key, sizeof L[3].key, wide ? "UV INDEX" : "UV");
+    snprintf(L[3].key, sizeof L[3].key, wide ? "紫外线" : "紫外线");
     snprintf(a, sizeof a, "%d %s", (w->uv10 + 5) / 10, uv_word(w->uv10));
     fit(&L[3], vf, room[3], a, uv_word(w->uv10));      // the index and its word, or the word: it says what to do
     if (item_w(&L[3], vf) > room[3]) snprintf(L[3].val, sizeof L[3].val, "%d", (w->uv10 + 5) / 10);
@@ -1553,16 +1557,16 @@ static void hud(ui_t *u, canvas_t *cv, const weather_t *w)
     else snprintf(b, sizeof b, "%d", w_of(w->wind_kmh));
     snprintf(a, sizeof a, "%s %s", from, b);
     snprintf(R[0].unit, sizeof R[0].unit, "%s", WIND_NAME[W.wu]);
-    snprintf(R[0].key, sizeof R[0].key, "WIND");
-    snprintf(R[0].val, sizeof R[0].val, "%s", a);
+    snprintf(R[0].key, sizeof R[0].key, "风");
+    snprintf(R[0].val, sizeof R[0].val, "%.31s", a);
     if (item_w(&R[0], vf) > room[0]) {
-        snprintf(R[0].key, sizeof R[0].key, "WIND %s", from);
+        snprintf(R[0].key, sizeof R[0].key, "%s风", from);
         fit(&R[0], vf, room[0], b, NULL);
     }
     R[0].c = w->gust_kmh >= 50 ? C_LOW : C_FOCUS;
     if (!u->alert.thunder) R[0].lv = u->alert.level[WXA_STORM];
     const int plv = all.level[WXA_PRESSURE], pd = all.value[WXA_PRESSURE];
-    snprintf(R[1].key, sizeof R[1].key, "PRESSURE");
+    snprintf(R[1].key, sizeof R[1].key, "气压");
     snprintf(R[1].unit, sizeof R[1].unit, "%s", PRES_NAME[W.pu]);
     R[1].arrow = pd <= -20 ? -1 : pd >= 20 ? 1 : 0;
     fmt_p(a, sizeof a, p_of(w->now_hpa10, w->now_t10), 0);
@@ -1570,8 +1574,8 @@ static void hud(ui_t *u, canvas_t *cv, const weather_t *w)
     R[1].c = plv ? alert_colour(plv) : C_FOCUS;
     R[1].lv = u->alert.level[WXA_PRESSURE];
     if (w->gamma_nsv) {                                // the radiation; till a source gives it, the sun's next rise or set
-        snprintf(R[2].key, sizeof R[2].key, "RADIATION");
-        snprintf(R[2].unit, sizeof R[2].unit, "USV/H");
+        snprintf(R[2].key, sizeof R[2].key, "辐射");
+        snprintf(R[2].unit, sizeof R[2].unit, "微西弗/时");
         snprintf(a, sizeof a, "%d.%02d", w->gamma_nsv / 1000, w->gamma_nsv % 1000 / 10);
         fit(&R[2], vf, room[2], a, NULL);
         R[2].c = w->gamma_nsv >= 1000 ? C_ALARM : w->gamma_nsv >= 300 ? C_LOW : C_FOCUS;
@@ -1579,16 +1583,16 @@ static void hud(ui_t *u, canvas_t *cv, const weather_t *w)
     } else if (sun_next(w, R[2].key, sizeof R[2].key, R[2].val, sizeof R[2].val)) {
         R[2].c = DAWN_C;
     } else {
-        snprintf(R[2].key, sizeof R[2].key, "SUN");
+        snprintf(R[2].key, sizeof R[2].key, "太阳");
         snprintf(R[2].val, sizeof R[2].val, "--");
         R[2].c = C_DIM;
     }
-    snprintf(R[3].key, sizeof R[3].key, "AIR");
+    snprintf(R[3].key, sizeof R[3].key, "空气");
     if (w->aqi != WX_NONE) {                           // the index's word and the fine dust, the word alone, or its number
         snprintf(a, sizeof a, "%s %d.%d", aqi_word(w->aqi), w->pm25_10 / 10, w->pm25_10 % 10);
         if (wide && font_width(vf, a) <= room[3]) {
-            snprintf(R[3].key, sizeof R[3].key, "AIR PM2.5");
-            snprintf(R[3].val, sizeof R[3].val, "%s", a);
+            snprintf(R[3].key, sizeof R[3].key, "空气 PM2.5");
+            snprintf(R[3].val, sizeof R[3].val, "%.31s", a);
         } else {
             snprintf(b, sizeof b, "%d", w->aqi);
             fit(&R[3], vf, room[3], aqi_word(w->aqi), b);
@@ -1615,7 +1619,7 @@ static void hud(ui_t *u, canvas_t *cv, const weather_t *w)
  * setting on the time's line; the past thinner and fainter than what is to come. each in a frame where the
  * dial is, as wide as the screen without the panel; the round glass keeps them inside its circle --- */
 
-const char *const WX_PAGE_NAME[WX_PAGES] = { "24 HOURS", "PRESSURE", "TEMPERATURE" };
+const char *const WX_PAGE_NAME[WX_PAGES] = { "24 小时", "气压", "气温" };
 
 void next_wx_page(ui_t *u) { step_wx_page(u, 1); }
 
@@ -2004,8 +2008,8 @@ static void graph_axis(canvas_t *cv, const weather_t *w, const wtab_t *T, const 
     const float y = g->base, x0 = gx_of(g, (float)-PG_PAST), x1 = gx_of(g, (float)(WX_HOURS - 1)), nx = T->nx;
     if (!strip_has(cv, y - 8.0f, y + 4.0f + MICRO_H)) return;
     gfx_hline(cv, (int)x0, (int)x1, (int)y, C_QUIET, 170);
-    char v[8];
-    const int nw = micro_width("NOW", 1);
+    char v[16];
+    const int nw = micro_width("现在", 1);
     for (int tt = -PG_PAST; tt < WX_HOURS; tt++) {
         const int h = clock_hour(w, tt);
         if (h % 6) continue;
@@ -2017,7 +2021,7 @@ static void graph_axis(canvas_t *cv, const weather_t *w, const wtab_t *T, const 
         if (lx < g->fx0 + 2 || lx + lw > g->fx1 - 2) continue;          // none half off the frame
         micro_text(cv, lx, (int)y + 4, v, C_DIM, 230, 1);
     }
-    micro_text(cv, (int)lroundf(nx) - nw / 2, (int)y + 4, "NOW", C_FOCUS, 255, 1);
+    micro_text(cv, (int)lroundf(nx) - nw / 2, (int)y + 4, "现在", C_FOCUS, 255, 1);
     for (int tt = -PG_PAST; tt < WX_HOURS - 1; tt++) {
         const float e0 = (float)T->pel[tt + WX_PAST], e1 = (float)T->pel[tt + 1 + WX_PAST];
         if ((e0 > 0.0f) == (e1 > 0.0f)) continue;
@@ -2053,7 +2057,7 @@ static void now_dot(canvas_t *cv, const ui_t *u, const wtab_t *T, float xr)
 // the weather's pictures on the line, the past's fainter and still; on the temperature its dots and numbers
 static void graph_pics(canvas_t *cv, const wtab_t *T, const geom_t *g, float xr, int temp)
 {
-    char v[8];
+    char v[16];
     const int lh = FONT_LINE_H(&FONT_SMALL);
     for (int i = 0; i < T->n_pic; i++) {
         const pic_t *p = &T->pic[i];
@@ -2079,11 +2083,11 @@ static void page_pressure(ui_t *u, canvas_t *cv, const weather_t *w)
     geom(u, T, 0, &g);
     const uint32_t ac = alert_colour(T->p_lv);
     const int d12 = (int)w->hour[WX_HOURS / 2].hpa10 - (int)w->hour[0].hpa10;
-    char v[32], n[20];
-    const char *way = T->p_lv ? (T->p_d < 0 ? "FALLING" : "RISING") : d12 <= -15 ? "FALLING" : d12 >= 15 ? "RISING" : "STEADY";
+    char v[64], n[40];
+    const char *way = T->p_lv ? (T->p_d < 0 ? "下降" : "上升") : d12 <= -15 ? "下降" : d12 >= 15 ? "上升" : "平稳";
     fmt_p(n, sizeof n, p_of(w->now_hpa10, w->now_t10), 1);
     snprintf(v, sizeof v, "%s %s", n, way);
-    page_title(cv, g.fx0, g.fx1, "PRESSURE", v, T->p_lv ? ac : C_FOCUS);
+    page_title(cv, g.fx0, g.fx1, "气压", v, T->p_lv ? ac : C_FOCUS);
     chamfer_box(cv, g.fx0, g.fy0, g.fx1 - g.fx0, g.fy1 - g.fy0, C_BG0, 110, C_QUIET, 190);
     const float f = reveal(u), xr = g.x0 + f * (gx_of(&g, (float)(WX_HOURS - 1)) - g.x0 + 2.0f);
     const int lines = (int)lroundf((T->p_hi - T->p_lo) / T->p_step);
@@ -2105,7 +2109,7 @@ static void page_pressure(ui_t *u, canvas_t *cv, const weather_t *w)
         if (strip_has(cv, qy - 6.0f, qy + 6.0f)) gfx_ring(cv, qx, qy, 4.0f, 1.5f, ac, 255);
         if (!RADAR_ROUND) {                            // the round glass says it under the frame, the graph is small
             fmt_dp(n, sizeof n, dp_of(T->p_d, w));
-            snprintf(v, sizeof v, "%s BY %02d:00", n, clock_hour(w, T->p_at));
+            snprintf(v, sizeof v, "%s，到 %02d:00", n, clock_hour(w, T->p_at));
             const int bw = font_width(&FONT_SMALL, v) + 10, bh = FONT_LINE_H(&FONT_SMALL) + 5;
             // over the end of the stretch where the line is low and the sky over it free: a fall's last hour, a rise's first
             const float ax = gx_of(&g, T->p_d < 0 ? (float)T->p_at : T->now_h);
@@ -2119,7 +2123,7 @@ static void page_pressure(ui_t *u, canvas_t *cv, const weather_t *w)
     graph_axis(cv, w, T, &g);
 #if RADAR_ROUND
     fmt_dp(n, sizeof n, dp_of(T->p_lv ? T->p_d : d12, w));
-    if (T->p_lv) snprintf(v, sizeof v, "%s BY %02d:00", n, clock_hour(w, T->p_at));
+    if (T->p_lv) snprintf(v, sizeof v, "%s，到 %02d:00", n, clock_hour(w, T->p_at));
     else snprintf(v, sizeof v, "%s IN 12 HOURS", n);
     page_line(cv, g.fx0, g.fx1, PG_FY, v, T->p_lv ? ac : C_DIM);
 #else
@@ -2127,10 +2131,10 @@ static void page_pressure(ui_t *u, canvas_t *cv, const weather_t *w)
     if (gfx_touches(cv, PG_FY, PG_FY + PG_FOOT)) {
         const int cw = (g.fx1 - g.fx0 - 8) / 3, at = T->p_lv ? T->p_at : WX_HOURS / 2;
         const float before = pressure_disp(w, -12);
-        char head[3][12], val[3][16];
-        snprintf(head[0], sizeof head[0], "12 H AGO");
-        snprintf(head[1], sizeof head[1], "NOW");
-        snprintf(head[2], sizeof head[2], "%s %02d:00", T->p_lv ? "BY" : "AT", clock_hour(w, at));
+        char head[3][24], val[3][32];
+        snprintf(head[0], sizeof head[0], "12 小时前");
+        snprintf(head[1], sizeof head[1], "现在");
+        snprintf(head[2], sizeof head[2], "%s %02d:00", T->p_lv ? "到" : "在", clock_hour(w, at));
         // with the unit where it fits in a box, else the number alone (the 1.9"'s boxes are 50 wide)
         fmt_p(val[1], sizeof val[1], p_of(w->now_hpa10, w->now_t10), 1);
         const int unit = font_width(&FONT_SMALL, val[1]) <= cw - 8;
@@ -2157,19 +2161,19 @@ static void page_temp(ui_t *u, canvas_t *cv, const weather_t *w)
     const wtab_t *T = W.t;
     geom_t g;
     geom(u, T, 1, &g);
-    char v[40], hi[8], lo[8];
+    char v[80], hi[16], lo[16];
     fmt_t(hi, sizeof hi, T->t_max);
     fmt_t(lo, sizeof lo, T->t_min);
-    page_title(cv, g.fx0, g.fx1, "TEMPERATURE", "", C_DIM);
+    page_title(cv, g.fx0, g.fx1, "气温", "", C_DIM);
     {                                                  // the next day's high and low, each in the colour of how warm
         const int lh = FONT_LINE_H(&FONT_SMALL);
-        const int w1 = font_width(&FONT_SMALL, "HIGH "), w2 = font_width(&FONT_SMALL, hi), w3 = font_width(&FONT_SMALL, "  LOW ");
+        const int w1 = font_width(&FONT_SMALL, "最高 "), w2 = font_width(&FONT_SMALL, hi), w3 = font_width(&FONT_SMALL, "  最低 ");
         const int w4 = font_width(&FONT_SMALL, lo), ty = RADAR_ROUND ? PG_TY + lh + 1 : PG_TY;
         int x = RADAR_ROUND ? SCX - (w1 + w2 + w3 + w4) / 2 : g.fx1 - 2 - (w1 + w2 + w3 + w4);
         if (gfx_touches(cv, ty, ty + lh)) {
-            font_text(cv, &FONT_SMALL, x, ty, "HIGH ", C_DIM, 255);
+            font_text(cv, &FONT_SMALL, x, ty, "最高 ", C_DIM, 255);
             font_text(cv, &FONT_SMALL, x += w1, ty, hi, temp_colour(T->t_max), 255);
-            font_text(cv, &FONT_SMALL, x += w2, ty, "  LOW ", C_DIM, 255);
+            font_text(cv, &FONT_SMALL, x += w2, ty, "  最低 ", C_DIM, 255);
             font_text(cv, &FONT_SMALL, x + w3, ty, lo, temp_colour(T->t_min), 255);
         }
     }
@@ -2220,15 +2224,15 @@ static void page_temp(ui_t *u, canvas_t *cv, const weather_t *w)
         if (strip_has(cv, by, by + (float)MICRO_H)) micro_text(cv, (int)gx_of(&g, (float)most_at) - micro_width(v, 1) / 2, (int)by, v, RAIN_C, 250, 1);
     } else if (most_at < 0 && strip_has(cv, g.base - (float)MICRO_H - 6.0f, g.base)) {
         const int x = (int)((T->nx + gx_of(&g, (float)(WX_HOURS - 1))) * 0.5f);
-        micro_text(cv, x - micro_width("NO RAIN", 1) / 2, (int)g.base - MICRO_H - 6, "NO RAIN", C_DIM, 230, 1);
+        micro_text(cv, x - micro_width("无雨", 1) / 2, (int)g.base - MICRO_H - 6, "无雨", C_DIM, 230, 1);
     }
     graph_axis(cv, w, T, &g);
     // under the frame: when it rains and how much, the strongest gust
     int gi = 0;
     for (int i = 1; i < WX_HOURS; i++) if (w->hour[i].gust_kmh > w->hour[gi].gust_kmh) gi = i;
-    char gust[40], mm[16];
-    snprintf(gust, sizeof gust, "GUSTS TO %d %s AT %02d:00", w_of(w->hour[gi].gust_kmh), WIND_NAME[W.wu], clock_hour(w, gi));
-    const char *wet = r0 >= 0 && w->hour[r0].kind == WX_SNOW ? "SNOW" : "RAIN";
+    char gust[80], mm[32];
+    snprintf(gust, sizeof gust, "最大阵风 %d %s，%02d:00", w_of(w->hour[gi].gust_kmh), WIND_NAME[W.wu], clock_hour(w, gi));
+    const char *wet = r0 >= 0 && w->hour[r0].kind == WX_SNOW ? "降雪" : "降雨";
     fmt_r(mm, sizeof mm, sum);
 #if RADAR_ROUND
     (void)r1;                                          // the round glass has room for when it starts only
@@ -2237,7 +2241,7 @@ static void page_temp(ui_t *u, canvas_t *cv, const weather_t *w)
     page_line(cv, g.fx0, g.fx1, PG_FY, v, r0 >= 0 ? RAIN_C : w->hour[gi].gust_kmh >= 50 ? C_LOW : C_DIM);
 #else
     if (r0 >= 0) snprintf(v, sizeof v, "%s %02d:00-%02d:00  %s", wet, clock_hour(w, r0), clock_hour(w, r1 + 1), mm);
-    else snprintf(v, sizeof v, "NO RAIN IN 24 HOURS");
+    else snprintf(v, sizeof v, "24 小时内没有雨");
     page_line(cv, g.fx0, g.fx1, PG_FY + 2, v, r0 >= 0 ? RAIN_C : C_DIM);
     page_line(cv, g.fx0, g.fx1, PG_FY + 4 + FONT_LINE_H(&FONT_SMALL), gust, w->hour[gi].gust_kmh >= 50 ? C_LOW : C_DIM);
 #endif
@@ -2333,9 +2337,9 @@ void weather_draw(ui_t *u, canvas_t *cv)
         const int cx = view_cx(u);
         gfx_ring(cv, (float)cx, (float)SCY, (float)SR, 1.3f, C_PRIM, 230);
         gfx_ring(cv, (float)cx, (float)SCY, (float)W_RIN, 1.0f, C_QUIET, 200);
-        const char *l1 = ready ? "NO MEMORY" : u->net.wifi ? "ASKING FOR" : "NO WIFI:";
-        const char *l2 = ready ? "FOR THE DIAL" : u->net.wifi ? "THE FORECAST" : "NO FORECAST";
-        font_text(cv, &FONT_SMALL, cx - font_width(&FONT_SMALL, l1) / 2, SCY - FONT_LINE_H(&FONT_SMALL), l1, C_DIM, 255);
+        const char *l1 = ready ? "内存不足" : u->net.wifi ? "正在获取" : "没有 WiFi";
+        const char *l2 = ready ? "画不出表盘" : u->net.wifi ? "天气预报" : "没有预报";
+        font_text(cv, &FONT_SMALL, cx - font_width(&FONT_SMALL, l1) / 2, SCY - FONT_LINE_H(&FONT_SMALL) - 3, l1, C_DIM, 255);
         font_text(cv, &FONT_SMALL, cx - font_width(&FONT_SMALL, l2) / 2, SCY + 1, l2, C_FOCUS, 255);
         corners(u, cv, NULL);
         if (panel_in) panel_frame(u, cv);
@@ -2523,24 +2527,24 @@ static int pwx_row(canvas_t *cv, int x, int x1, int y, const char *key, const ch
 // now in words: the wind, the pressure, the humidity on the left; rain, the sun, the air or the UV on the right
 static void pwx_rows(canvas_t *cv, const weather_t *w)
 {
-    char v[24];
+    char v[48];
     const int x0 = 6, x1 = 146, x2 = 160, y = PWX_ROWS_Y;
     if (w->gust_kmh >= w->wind_kmh + 10) {
         snprintf(v, sizeof v, "%s %d-%d", compass8((float)w->wind_from), w_of(w->wind_kmh), w_of(w->gust_kmh));
     } else {
         snprintf(v, sizeof v, "%s %d", compass8((float)w->wind_from), w_of(w->wind_kmh));
     }
-    pwx_row(cv, x0, x1, y, "WIND", v, WIND_NAME[W.wu]);
+    pwx_row(cv, x0, x1, y, "风", v, WIND_NAME[W.wu]);
     wx_alert_t all;
     wx_alerts(w, WXA_ALL, &all);                       // the way the pressure goes, whichever warnings SET has off
     fmt_p(v, sizeof v, p_of(w->now_hpa10, w->now_t10), 0);
-    const int px = pwx_row(cv, x0, x1, y + PWX_ROW_H, "PRESSURE", v, PRES_NAME[W.pu]);
+    const int px = pwx_row(cv, x0, x1, y + PWX_ROW_H, "气压", v, PRES_NAME[W.pu]);
     const int d = all.value[WXA_PRESSURE];
     if ((d <= -20 || d >= 20) && gfx_touches(cv, y + PWX_ROW_H, y + 2 * PWX_ROW_H)) {
         pressure_arrow(cv, (float)(px - 11), (float)(y + PWX_ROW_H + 3), d < 0, K_INK);
     }
     snprintf(v, sizeof v, "%d%%", w->humidity);
-    pwx_row(cv, x0, x1, y + 2 * PWX_ROW_H, "HUMIDITY", v, NULL);
+    pwx_row(cv, x0, x1, y + 2 * PWX_ROW_H, "湿度", v, NULL);
     int rain_at = -1;
     for (int i = 0; i < WX_HOURS; i++) {
         if (w->hour[i].rain10 >= 2) {
@@ -2549,23 +2553,23 @@ static void pwx_rows(canvas_t *cv, const weather_t *w)
         }
     }
     if (rain_at > 0) {
-        snprintf(v, sizeof v, "FROM %02d:00", clock_hour(w, rain_at));
+        snprintf(v, sizeof v, "%02d:00 起", clock_hour(w, rain_at));
     } else {
-        snprintf(v, sizeof v, rain_at ? "NONE TODAY" : "NOW");
+        snprintf(v, sizeof v, rain_at ? "今天无雨" : "现在");
     }
-    pwx_row(cv, x2, PWX_X1, y, w->hour[rain_at >= 0 ? rain_at : 0].kind == WX_SNOW ? "SNOW" : "RAIN", v, NULL);
-    char k[12];
+    pwx_row(cv, x2, PWX_X1, y, w->hour[rain_at >= 0 ? rain_at : 0].kind == WX_SNOW ? "降雪" : "降雨", v, NULL);
+    char k[24];
     if (w->gamma_nsv) {
         snprintf(v, sizeof v, "%d.%02d", w->gamma_nsv / 1000, w->gamma_nsv % 1000 / 10);
-        pwx_row(cv, x2, PWX_X1, y + PWX_ROW_H, "RADIATION", v, "\xC2\xB5SV/H");
+        pwx_row(cv, x2, PWX_X1, y + PWX_ROW_H, "辐射", v, "微西弗/时");
     } else if (W.room && sun_next(w, k, sizeof k, v, sizeof v)) {
         pwx_row(cv, x2, PWX_X1, y + PWX_ROW_H, k, v, NULL);
     }
     if (w->aqi != WX_NONE) {
-        pwx_row(cv, x2, PWX_X1, y + 2 * PWX_ROW_H, "AIR", aqi_word(w->aqi), NULL);
+        pwx_row(cv, x2, PWX_X1, y + 2 * PWX_ROW_H, "空气", aqi_word(w->aqi), NULL);
     } else if (w->uv10 >= 30) {
         snprintf(v, sizeof v, "%d %s", (w->uv10 + 5) / 10, uv_word(w->uv10));
-        pwx_row(cv, x2, PWX_X1, y + 2 * PWX_ROW_H, "UV", v, NULL);
+        pwx_row(cv, x2, PWX_X1, y + 2 * PWX_ROW_H, "紫外线", v, NULL);
     }
 }
 
@@ -2575,7 +2579,7 @@ static void pwx_warning(ui_t *u, canvas_t *cv, const weather_t *w)
     const int k = wx_alert_worst(&u->alert);
     if (k < 0 || !gfx_touches(cv, PWX_WARN_Y - 1, PWX_WARN_Y + 23)) return;
     const int red = u->alert.level[k] >= WXA_RED;
-    char head[24], v[32];
+    char head[48], v[64];
     alert_said(&u->alert, k, head, sizeof head);
     alert_detail(w, &u->alert, k, v, sizeof v, 1);
     gfx_fill(cv, 4, PWX_WARN_Y, PWX_X1 - 4, 22, K_INK, 255);
@@ -2591,7 +2595,7 @@ static void pwx_hours(ui_t *u, canvas_t *cv, const weather_t *w)
 {
     if (!gfx_touches(cv, PWX_HRS_Y - 3, PWX_HRS_Y + PWX_HRS_H)) return;
     gfx_fill(cv, 0, PWX_HRS_Y - 3, GFX_W - PAPER_KEYS_W - 3, 2, K_INK, 255);   // a rule: now above it, what comes under it
-    char v[12];
+    char v[24];
     const int cw = (GFX_W - PAPER_KEYS_W - 3) / 8;
     for (int i = 0; i < 8; i++) {
         const int hi = i * 3, x0 = i * cw, cx = x0 + cw / 2;
@@ -2601,7 +2605,7 @@ static void pwx_hours(ui_t *u, canvas_t *cv, const weather_t *w)
         if (i) {
             snprintf(v, sizeof v, "%02d", clock_hour(w, hi));
         } else {
-            snprintf(v, sizeof v, "NOW");
+            snprintf(v, sizeof v, "现在");
         }
         font_text(cv, &FONT_PAPER_S, cx - font_width(&FONT_PAPER_S, v) / 2, PWX_HRS_Y + 3, v, K_INK, 255);
         paper_pic(cv, h->kind, night, (float)cx, PWX_HRS_Y + 25.0f, 28.0f, night ? K_LIGHT : K_PAPER);
@@ -2615,7 +2619,7 @@ static void pwx_days(canvas_t *cv, const weather_t *w)
 {
     if (!gfx_touches(cv, PWX_DAYS_Y - 2, GFX_H)) return;
     gfx_fill(cv, 0, PWX_DAYS_Y - 2, GFX_W - PAPER_KEYS_W - 3, 1, K_INK, 255);
-    char v[12];
+    char v[24];
     const int dw = (GFX_W - PAPER_KEYS_W - 3) / WX_DAYS;
     for (int i = 0; i < WX_DAYS; i++) {
         const wx_day_t *d = &w->day[i];
@@ -2636,7 +2640,7 @@ static void pwx_days(canvas_t *cv, const weather_t *w)
  * line that does not fit after it goes short (THU, 23 NOV) */
 static void pwx_time(ui_t *u, canvas_t *cv, const weather_t *w)
 {
-    char v[24];
+    char v[48];
     const int soft = cv->soft;
     cv->soft = 0;                                      // it changes every minute, drawn on top in black and white: crisp
     clock_now(u, w, v, sizeof v);
@@ -2646,7 +2650,7 @@ static void pwx_time(ui_t *u, canvas_t *cv, const weather_t *w)
 
 static void pwx_clock(ui_t *u, canvas_t *cv, const weather_t *w, int x0)
 {
-    char v[24];
+    char v[48];
     pwx_time(u, cv, w);
     if (!u->net.utc || !gfx_touches(cv, 42, 92)) return;
     const int64_t s = (int64_t)u->net.utc + (int64_t)w->utc_min * 60, days = s / 86400;
@@ -2754,7 +2758,7 @@ static void pg_grid(canvas_t *cv, const pgraph_t *g, float step, int temp)
     if (!gfx_touches(cv, PGP_TOP - 6, (int)g->vbot + 6)) return;
     const float first = ceilf(g->lo / step - 0.001f) * step;
     const int every = step * (g->vbot - g->vtop) / (g->hi - g->lo) >= 14.0f ? 1 : 2;
-    char v[12];
+    char v[24];
     for (int j = 0; j < 40; j++) {
         const float gv = first + (float)j * step, y = pg_y(g, gv);
         if (gv > g->hi + 0.001f) break;
@@ -2814,8 +2818,8 @@ static void pg_axis(canvas_t *cv, const weather_t *w, const wtab_t *T, const pgr
     if (!gfx_touches(cv, PGP_AX - 1, GFX_H)) return;
     gfx_fill(cv, PGP_X0, PGP_AX, PGP_X1 - PGP_X0 + 1, 2, K_INK, 255);
     const float nx = pg_x(g, T->now_h + (float)PG_PAST);
-    const int nw = font_width(&FONT_PAPER_S, "NOW");
-    char v[8];
+    const int nw = font_width(&FONT_PAPER_S, "现在");
+    char v[16];
     for (int tt = -PG_PAST; tt < WX_HOURS; tt++) {
         const int hr = clock_hour(w, tt);
         if (hr % 6) continue;
@@ -2826,7 +2830,7 @@ static void pg_axis(canvas_t *cv, const weather_t *w, const wtab_t *T, const pgr
         if (fabsf(x - nx) < (float)(lw + nw) * 0.5f + 4.0f || lx < PGP_X0 - 6 || lx + lw > PGP_X1 + 6) continue;
         font_text(cv, &FONT_PAPER_S, lx, PGP_AX + 5, v, K_DARK, 255);
     }
-    font_text(cv, &FONT_PAPER_S, (int)lroundf(nx) - nw / 2, PGP_AX + 5, "NOW", K_INK, 255);
+    font_text(cv, &FONT_PAPER_S, (int)lroundf(nx) - nw / 2, PGP_AX + 5, "现在", K_INK, 255);
 }
 
 // the weather's pictures in a row over the graph, every three hours by the home's clock, the past's too
@@ -2862,8 +2866,8 @@ static void page_pressure_paper(ui_t *u, canvas_t *cv, const weather_t *w)
     const wtab_t *T = W.t;
     pgraph_t g;
     pg_make(w, T, 0, &g);
-    char v[32], n[20];
-    pg_head(u, cv, w, "PRESSURE");
+    char v[64], n[40];
+    pg_head(u, cv, w, "气压");
     const int d12 = (int)w->hour[WX_HOURS / 2].hpa10 - (int)w->hour[0].hpa10;
     const int way = T->p_lv ? (T->p_d < 0 ? -1 : 1) : d12 <= -15 ? -1 : d12 >= 15 ? 1 : 0;
     if (gfx_touches(cv, 38, 92)) {
@@ -2871,16 +2875,16 @@ static void page_pressure_paper(ui_t *u, canvas_t *cv, const weather_t *w)
         font_text(cv, &FONT_PAPER_XXL, 6, 40, v, K_INK, 255);
         const int x = 6 + font_width(&FONT_PAPER_XXL, v) + 10;
         font_text(cv, &FONT_PAPER_M, x, 46, PRES_NAME[W.pu], K_INK, 255);
-        const char *said = way < 0 ? "FALLING" : way > 0 ? "RISING" : "STEADY";
+        const char *said = way < 0 ? "下降" : way > 0 ? "上升" : "平稳";
         font_text(cv, &FONT_PAPER_M, x, 66, said, K_INK, 255);
         if (way) pressure_arrow(cv, (float)(x + font_width(&FONT_PAPER_M, said) + 5), 70.0f, way < 0, K_INK);
     }
     const float before = pressure_disp(w, -12);
     if (before > 0.0f) fmt_p(v, sizeof v, before, 0);
     else snprintf(v, sizeof v, "--");
-    pwx_row(cv, 6, 140, 94, "12 H AGO", v, NULL);
+    pwx_row(cv, 6, 140, 94, "12 小时前", v, NULL);
     const int at = T->p_lv ? T->p_at : WX_HOURS / 2;
-    snprintf(n, sizeof n, "%s %02d:00", T->p_lv ? "BY" : "AT", clock_hour(w, at));
+    snprintf(n, sizeof n, "%s %02d:00", T->p_lv ? "到" : "在", clock_hour(w, at));
     fmt_p(v, sizeof v, p_of(w->hour[at].hpa10, w->hour[at].t10), 0);
     pwx_row(cv, 156, PWX_X1, 94, n, v, NULL);
     pg_ground(cv, T, &g, 0);
@@ -2895,7 +2899,7 @@ static void page_pressure_paper(ui_t *u, canvas_t *cv, const weather_t *w)
             paper_ring(cv, qx, qy, 4.6f, 2.0f, K_INK);
         }
         fmt_dp(n, sizeof n, dp_of(T->p_d, w));
-        snprintf(v, sizeof v, "%s BY %02d:00", n, clock_hour(w, T->p_at));
+        snprintf(v, sizeof v, "%s，到 %02d:00", n, clock_hour(w, T->p_at));
         const int lw = font_width(&FONT_PAPER_S, v), lx = clampi((int)qx - lw / 2, PGP_X0 + 2, PGP_X1 - lw);
         const int ly = qy - 22.0f > (float)PGP_TOP + 2.0f ? (int)qy - 22 : (int)qy + 10;
         pg_label(cv, lx, ly, v, &FONT_PAPER_S);
@@ -2910,8 +2914,8 @@ static void page_temp_paper(ui_t *u, canvas_t *cv, const weather_t *w)
     const wtab_t *T = W.t;
     pgraph_t g;
     pg_make(w, T, 1, &g);
-    char v[40], t[12];
-    pg_head(u, cv, w, "TEMPERATURE");
+    char v[80], t[24];
+    pg_head(u, cv, w, "气温");
     snprintf(v, sizeof v, "%d", (int)lroundf(t_of(w->now_t10)));
     const int xe = 6 + font_width(&FONT_PAPER_XXL, v) + 9 + 30;   // the number, its degree, a gap
     if (gfx_touches(cv, 38, 92)) {
@@ -2937,8 +2941,8 @@ static void page_temp_paper(ui_t *u, canvas_t *cv, const weather_t *w)
         }
     }
     if (r0 >= 0) snprintf(v, sizeof v, "%02d:00-%02d:00", clock_hour(w, r0), clock_hour(w, r1 + 1));
-    else snprintf(v, sizeof v, "NONE");
-    pwx_row(cv, 6, 146, 94, r0 >= 0 && w->hour[r0].kind == WX_SNOW ? "SNOW" : "RAIN", v, NULL);
+    else snprintf(v, sizeof v, "无雨");
+    pwx_row(cv, 6, 146, 94, r0 >= 0 && w->hour[r0].kind == WX_SNOW ? "降雪" : "降雨", v, NULL);
     snprintf(v, sizeof v, "%d", w_of(w->hour[gi].gust_kmh));
     pwx_row(cv, 160, PWX_X1, 94, "GUSTS", v, WIND_NAME[W.wu]);
     pg_ground(cv, T, &g, 1);
@@ -2961,9 +2965,9 @@ static void page_temp_paper(ui_t *u, canvas_t *cv, const weather_t *w)
         const int lx = clampi((int)lroundf(pg_x(&g, (float)(most_at + PG_PAST))) - lw / 2, PGP_X0 + 2, PGP_X1 - lw);
         pg_label(cv, lx, PGP_AX - (int)bar_h(most, rh) - 14, v, &FONT_PAPER_S);
     } else {
-        const int lw = font_width(&FONT_PAPER_S, "NO RAIN");
+        const int lw = font_width(&FONT_PAPER_S, "无雨");
         const int lx = (int)((pg_x(&g, T->now_h + (float)PG_PAST) + (float)PGP_X1) * 0.5f) - lw / 2;
-        if (gfx_touches(cv, PGP_AX - 18, PGP_AX)) font_text(cv, &FONT_PAPER_S, lx, PGP_AX - 16, "NO RAIN", K_DARK, 255);
+        if (gfx_touches(cv, PGP_AX - 18, PGP_AX)) font_text(cv, &FONT_PAPER_S, lx, PGP_AX - 16, "无雨", K_DARK, 255);
     }
     pg_pics(cv, w, T, &g);
     pg_curve(cv, T, &g);
@@ -3180,7 +3184,7 @@ static void dl_rain(canvas_t *cv, const weather_t *w, const wtab_t *T)
         }
     }
     if (most < 0) return;
-    char v[16];
+    char v[32];
     fmt_r(v, sizeof v, w->hour[most].rain10);
     float x, y;
     dl_at(dl_deg(w, (float)most + 0.5f), (float)DL_RM, &x, &y);   // on its cloud
@@ -3241,7 +3245,7 @@ static void dl_loops(canvas_t *cv, const weather_t *w, const wtab_t *T)
  * an arrow the way it blows (north up), as long as it is strong, bold where it gusts to 50 km/h */
 static void dl_marks(ui_t *u, canvas_t *cv, const weather_t *w, const wtab_t *T)
 {
-    char v[12];
+    char v[24];
     const float d0 = dl_deg(w, T->s_now);
     int hi = -1, lo = -1;                              // the coming day's warmest and coldest hours
     for (int tt = 1; tt < WX_HOURS; tt++) {
@@ -3321,6 +3325,9 @@ static int dl_free_x(int y0, int y1)
         dl_hour_box(h % 24, v, &bx0, &by0, &bx1, &by1);
         if (by0 <= y1 && y0 <= by1) x = fmaxf(x, (float)bx1);
     }
+#if DESK_SQUARE
+    if (y1 > DRAWER_Y - 2 && y0 < DRAWER_Y + DRAWER_H + 2 && x < (float)(TX - 1)) x = (float)(TX - 1);   // clear of the drawer's tab
+#endif
     return (int)ceilf(x) + 6;
 }
 
@@ -3370,7 +3377,7 @@ static void dl_core(canvas_t *cv, const weather_t *w)
     if (!gfx_touches(cv, DL_CY - DL_RC, DL_CY + DL_RC)) return;
     paper_disc(cv, (float)DL_CX, (float)DL_CY, (float)DL_RC - 0.5f, K_PAPER);
     paper_ring(cv, (float)DL_CX, (float)DL_CY, (float)DL_RC, 1.0f, K_INK);
-    char v[16], t[12], f[24];
+    char v[32], t[24], f[48];
     fmt_t(t, sizeof t, w->feels10);
     snprintf(f, sizeof f, "FEELS %s", t);
     snprintf(v, sizeof v, "%d", (int)lroundf(t_of(w->now_t10)));
@@ -3410,7 +3417,7 @@ static int dl_row(canvas_t *cv, int y, int x1, const char *key, const char *val)
  * row under it, where the column starts */
 static int dl_clock(ui_t *u, canvas_t *cv, const weather_t *w, int x1)
 {
-    char v[24];
+    char v[48];
     int bx0, by0, bx1, by1;
     dl_hour_box(12, v, &bx0, &by0, &bx1, &by1);
     const int x = bx1 + 6;
@@ -3451,7 +3458,7 @@ static void dl_baro_at(float xc, float yc, float r, float f, float *x, float *y)
 static int dl_barometer(canvas_t *cv, const weather_t *w, const wtab_t *T, int x1, int y)
 {
     const float r = 42.0f, xc = (float)x1 - 48.0f, yc = (float)y + 49.0f;
-    char v[32], u[8];
+    char v[64], u[16];
     float lo, span, tick, lab[3];
     if (W.pu == PRES_INHG) {
         lo = 28.5f, span = 3.0f, tick = 0.25f;
@@ -3537,9 +3544,9 @@ static int dl_barometer(canvas_t *cv, const weather_t *w, const wtab_t *T, int x
         if (way) pressure_arrow(cv, (float)x, (float)vy + 3.0f, way < 0, K_INK);
     }
     const float dp = to - now;
-    if (W.pu == PRES_INHG) snprintf(v, sizeof v, "%+.2f BY %02d:00", (double)dp, clock_hour(w, at));
-    else if (lroundf(dp)) snprintf(v, sizeof v, "%+d BY %02d:00", (int)lroundf(dp), clock_hour(w, at));
-    else snprintf(v, sizeof v, "STEADY");
+    if (W.pu == PRES_INHG) snprintf(v, sizeof v, "%+.2f 到 %02d:00", (double)dp, clock_hour(w, at));
+    else if (lroundf(dp)) snprintf(v, sizeof v, "%+d 到 %02d:00", (int)lroundf(dp), clock_hour(w, at));
+    else snprintf(v, sizeof v, "平稳");
     const int red = T->p_lv >= WXA_RED, lw = font_width(&FONT_PAPER_S, v), ty = vy + 18;
     if (gfx_touches(cv, ty - 2, ty + 12)) {
         if (red) gfx_fill(cv, (int)xc - lw / 2 - 3, ty - 2, lw + 6, 14, K_ALARM, 255);
@@ -3596,7 +3603,7 @@ static void dl_rose_at(canvas_t *cv, const weather_t *w, float cx, float cy, int
         gfx_poly(cv, q, 4, pass ? K_INK : K_PAPER, 255);
     }
     paper_disc(cv, cx, cy, 2.6f, K_INK);
-    char v[32];
+    char v[64];
     if (w->gust_kmh >= w->wind_kmh + 10) snprintf(v, sizeof v, "%s %d-%d %s", compass8((float)w->wind_from), w_of(w->wind_kmh), w_of(w->gust_kmh), WIND_NAME[W.wu]);
     else snprintf(v, sizeof v, "%s %d %s", compass8((float)w->wind_from), w_of(w->wind_kmh), WIND_NAME[W.wu]);
     if (!under) {                                      // paper: at the glass's foot against the right
@@ -3622,7 +3629,7 @@ static void dl_column(ui_t *u, canvas_t *cv, const weather_t *w)
 {
     const wtab_t *T = W.t;
     const int x1 = GFX_W - PAPER_KEYS_W - 5;
-    char v[40], n[24];
+    char v[80], n[48];
     int y = dl_clock(u, cv, w, x1);
     const char *kind = KIND_NAME[w->now_kind < WX_KINDS ? w->now_kind : 0];
     int x0 = dl_free_x(y, y + 13);
@@ -3632,12 +3639,12 @@ static void dl_column(ui_t *u, canvas_t *cv, const weather_t *w)
     y = dl_barometer(cv, w, T, x1, y) + 2;             // high, where the dial leaves its widest row room, the "18" below it
     if (w->gamma_nsv) {                                // the short row first: it goes by the "18", where a row is shortest
         snprintf(v, sizeof v, "%d.%02d", w->gamma_nsv / 1000, w->gamma_nsv % 1000 / 10);
-        dl_row(cv, y, x1, "\xC2\xB5SV/H", v);
+        dl_row(cv, y, x1, "微西弗/时", v);
     } else if (w->aqi != WX_NONE) {
-        dl_row(cv, y, x1, "AIR", aqi_word(w->aqi));
+        dl_row(cv, y, x1, "空气", aqi_word(w->aqi));
     } else {
         snprintf(v, sizeof v, "%d", (w->uv10 + 5) / 10);
-        dl_row(cv, y, x1, "UV", v);
+        dl_row(cv, y, x1, "紫外线", v);
     }
     y += 18;
     if (sun_next(w, n, sizeof n, v, sizeof v)) {
@@ -3645,7 +3652,7 @@ static void dl_column(ui_t *u, canvas_t *cv, const weather_t *w)
         y += 18;
     }
     snprintf(v, sizeof v, "%d%%", w->humidity);
-    dl_row(cv, y, x1, "HUMIDITY", v);
+    dl_row(cv, y, x1, "湿度", v);
     y += 20;
     dl_days(cv, w, y, GFX_H - 26);
 }
@@ -3655,7 +3662,7 @@ static void dl_column(ui_t *u, canvas_t *cv, const weather_t *w)
  * last row's top at most, not bunched under what is over them */
 static void dl_days(canvas_t *cv, const weather_t *w, int y, int last)
 {
-    char v[12];
+    char v[24];
     const int step = clampi((last - y) / (WX_DAYS - 1), 19, 24);
     for (int j = 0; j < WX_DAYS; j++, y += step) {
         const wx_day_t *dd = &w->day[j];
@@ -3677,7 +3684,7 @@ static void dl_days(canvas_t *cv, const weather_t *w, int y, int last)
 static void dl_dial(ui_t *u, canvas_t *cv, const weather_t *w)
 {
     const wtab_t *T = W.t;
-    char v[24];
+    char v[48];
     if (gfx_touches(cv, 0, 20)) font_text_clip(cv, &FONT_PAPER_M, 4, 3, u->cfg.place[0] ? u->cfg.place : "HOME", K_INK, 255, 120);
     if (gfx_touches(cv, GFX_H - 14, GFX_H)) {
         const float h = local_hours(w, w->updated ? w->updated : w->at);
@@ -3712,7 +3719,7 @@ static void weather_sheet(ui_t *u, canvas_t *cv, const weather_t *w)
 void weather_paper(ui_t *u, canvas_t *cv)
 {
     const weather_t *w = u->wx;
-    char v[32];
+    char v[64];
     gfx_fill(cv, 0, 0, GFX_W, GFX_H, K_PAPER, 255);
     if (w && w->at && weather_sheet_up(u) && W.room && W.t && W.t->planned) {       // the printed dial
         weather_sheet(u, cv, w);
@@ -3738,8 +3745,8 @@ void weather_paper(ui_t *u, canvas_t *cv)
     }
     if (!w || !w->at) {                                // no forecast yet: why
         if (gfx_touches(cv, 110, 160)) {
-            font_text(cv, &FONT_PAPER_L, 6, 110, u->net.wifi ? "ASKING FOR" : "NO WIFI:", K_INK, 255);
-            font_text(cv, &FONT_PAPER_L, 6, 134, u->net.wifi ? "THE FORECAST" : "NO FORECAST", K_INK, 255);
+            font_text(cv, &FONT_PAPER_L, 6, 110, u->net.wifi ? "正在获取" : "没有 WiFi", K_INK, 255);
+            font_text(cv, &FONT_PAPER_L, 6, 134, u->net.wifi ? "天气预报" : "没有预报", K_INK, 255);
         }
         return;
     }
@@ -3750,7 +3757,7 @@ void weather_paper(ui_t *u, canvas_t *cv)
         font_text(cv, &FONT_PAPER_XXL, 90, 40, v, K_INK, 255);
         paper_ring(cv, 90.0f + (float)font_width(&FONT_PAPER_XXL, v) + 9.0f, 52.0f, 5.5f, 3.0f, K_INK);   // the big font has digits only
         font_text_clip(cv, &FONT_PAPER_M, 90, 96, KIND_NAME[w->now_kind < WX_KINDS ? w->now_kind : 0], K_INK, 255, PWX_X1 - 90);
-        char t[12];
+        char t[24];
         fmt_t(t, sizeof t, w->feels10);
         snprintf(v, sizeof v, "FEELS LIKE %s", t);
         font_text(cv, &FONT_PAPER_S, 90, 113, v, K_DARK, 255);

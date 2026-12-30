@@ -8,19 +8,19 @@ const theme_t UI_THEME[UI_THEMES] = {
     /* name        bg0              bg1              glass             panel
                    prim               quiet              focus               dim
                    low                alarm              home */
-    { "ARCTIC",   RGB(3, 8, 18),   RGB(9, 22, 46),  RGB(16, 42, 82),  RGB(8, 26, 54),
+    { "极地蓝",   RGB(3, 8, 18),   RGB(9, 22, 46),  RGB(16, 42, 82),  RGB(8, 26, 54),
                   RGB(92, 225, 255), RGB(46, 130, 178), RGB(234, 247, 255), RGB(120, 160, 196),
                   RGB(255, 184, 72), RGB(255, 80, 88), RGB(255, 84, 64) },
-    { "PHOSPHOR", RGB(2, 9, 4),    RGB(6, 24, 10),  RGB(10, 46, 20),  RGB(6, 28, 12),
+    { "荧光绿", RGB(2, 9, 4),    RGB(6, 24, 10),  RGB(10, 46, 20),  RGB(6, 28, 12),
                   RGB(90, 255, 130), RGB(40, 150, 70),  RGB(225, 255, 230), RGB(130, 190, 145),
                   RGB(255, 200, 70), RGB(255, 90, 80), RGB(255, 84, 64) },
-    { "AMBER",    RGB(10, 5, 0),   RGB(26, 14, 2),  RGB(46, 26, 4),   RGB(28, 16, 2),
+    { "琥珀黄",    RGB(10, 5, 0),   RGB(26, 14, 2),  RGB(46, 26, 4),   RGB(28, 16, 2),
                   RGB(255, 180, 40), RGB(160, 100, 20), RGB(255, 244, 214), RGB(200, 160, 110),
                   RGB(110, 215, 255), RGB(255, 70, 150), RGB(130, 255, 60) },
-    { "CRIMSON",  RGB(10, 1, 4),   RGB(26, 5, 10),  RGB(46, 10, 18),  RGB(28, 6, 12),
+    { "绯红",  RGB(10, 1, 4),   RGB(26, 5, 10),  RGB(46, 10, 18),  RGB(28, 6, 12),
                   RGB(255, 80, 100), RGB(160, 40, 60),  RGB(255, 226, 230), RGB(205, 140, 150),
                   RGB(255, 205, 90), RGB(255, 255, 255), RGB(60, 235, 255) },
-    { "SYNTH",    RGB(6, 2, 16),   RGB(20, 6, 38),  RGB(34, 12, 64),  RGB(20, 8, 40),
+    { "霓虹紫",    RGB(6, 2, 16),   RGB(20, 6, 38),  RGB(34, 12, 64),  RGB(20, 8, 40),
                   RGB(205, 125, 255), RGB(110, 60, 170), RGB(250, 238, 255), RGB(170, 145, 205),
                   RGB(255, 190, 80), RGB(255, 90, 130), RGB(130, 255, 60) },
 };
@@ -30,7 +30,7 @@ static const float NICE[] = { 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 60, 80, 10
 static const float BOOT_RANGES[] = { 5, 10, 25, 50, 100, 200 };
 #define NNICE ((int)(sizeof NICE / sizeof NICE[0]))
 const char *const SERVER_NAME[FREE_SERVERS] = { "ADSB.LOL", "ADSB.FI" };
-const char *const LOOK_NAME[LOOKS] = { "RADAR", "MAP", "CLASSIC", "WEATHER" };
+const char *const LOOK_NAME[LOOKS] = { "雷达", "地图", "纸质地图", "天气" };
 const char *ui_screen_name;
 uint32_t (*ui_clock_us)(void);
 static uint32_t s_lap;
@@ -52,12 +52,14 @@ void fr_cfg_defaults(fr_cfg_t *c)
     c->version = FR_CFG_VERSION;
     c->range = FIRST_RANGE;
     c->map = 1;
+    c->theme = 1;                                    // and in green phosphor
+    c->alt_unit = ALT_M;                             // the Chinese build: metres till SET says feet
     c->ground = 1;
     if (RADAR_EPAPER) c->look = LOOK_CLASSIC;         // paper's own screen (ui_paper.c): the others are the colour ones printed grey
     c->lat = FIRST_LAT;                              // until the site sends a home, or one is typed in SET
     c->lon = FIRST_LON;
-    snprintf(c->place, sizeof c->place, "New York");
-    snprintf(c->country, sizeof c->country, "United States");
+    snprintf(c->place, sizeof c->place, "东京");
+    snprintf(c->country, sizeof c->country, "日本");
 }
 
 void fr_cfg_moved(const fr_cfg_t *was, fr_cfg_t *c)
@@ -78,7 +80,7 @@ float unit_km(int dist_unit) { return TO_KM[dist_unit >= 0 && dist_unit < 3 ? di
 
 const char *unit_name(int dist_unit)
 {
-    static const char *const N[3] = { "KM", "NM", "MI" };
+    static const char *const N[3] = { "公里", "海里", "英里" };
     return N[dist_unit >= 0 && dist_unit < 3 ? dist_unit : 0];
 }
 
@@ -162,11 +164,11 @@ void fmt_height(const ui_t *u, int feet, char *buf, int sz)
 /* height in the chosen unit. short form for labels: FL350 up high, 4200 down low */
 void fmt_alt(const ui_t *u, const plane_t *p, char *buf, int sz, int short_form)
 {
-    if (p->ground) { snprintf(buf, (size_t)sz, "GND"); return; }
+    if (p->ground) { snprintf(buf, (size_t)sz, "地面"); return; }
     if (!p->has_alt) { snprintf(buf, (size_t)sz, "---"); return; }
     if (short_form) { fmt_height(u, (int)p->alt, buf, sz); return; }
-    if (u->cfg.alt_unit == ALT_M) snprintf(buf, (size_t)sz, "%d M", (int)lroundf((float)p->alt * 0.3048f));
-    else snprintf(buf, (size_t)sz, "%d FT", (int)p->alt);
+    if (u->cfg.alt_unit == ALT_M) snprintf(buf, (size_t)sz, "%d 米", (int)lroundf((float)p->alt * 0.3048f));
+    else snprintf(buf, (size_t)sz, "%d 英尺", (int)p->alt);
 }
 
 /* a label's second line: the height in short, or with SET's TYPE the plane's type, on the maps as well since
@@ -188,6 +190,11 @@ const char *airline_name(const char *flight)
         if (flight[i] < 'A' || flight[i] > 'Z') return NULL;
     }
     if (flight[3] < '0' || flight[3] > '9') return NULL;
+    for (int a = 0, b = ZH_AIRLINES - 1; a <= b;) {    // its Chinese name first
+        const int mid = (a + b) / 2, d = memcmp(flight, ZH_AIRLINE[mid].code, 3);
+        if (!d) return ZH_AIRLINE[mid].name;
+        if (d < 0) b = mid - 1; else a = mid + 1;
+    }
     int lo = 0, hi = AIRLINES - 1;
     while (lo <= hi) {                                 // the codes are sorted
         const int mid = (lo + hi) / 2, d = memcmp(flight, AIRLINE_CODE[mid], 3);
@@ -208,7 +215,7 @@ void fmt_dist(const ui_t *u, float km, char *buf, int sz)
 
 const char *compass8(float deg)
 {
-    static const char *N[8] = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+    static const char *N[8] = { "北", "东北", "东", "东南", "南", "西南", "西", "西北" };
     return N[(int)((wrap360(deg) + 22.5f) / 45.0f) % 8];
 }
 
@@ -742,14 +749,14 @@ static void cal_touch(ui_t *u, int down, int rx, int ry, uint32_t now, ui_cmd_t 
     }
     u->cal_err = worst;
     if (!ok || worst > 18.0f) {
-        toast(u, "TRY AGAIN");
+        toast(u, "再试一次");
         u->cal_step = 0;
         return;
     }
     u->cal = (touch_cal_t){ X[0], X[1], X[2], Y[0], Y[1], Y[2] };
     cmd->save_cal = 1;
     u->view = VIEW_MAIN;
-    toast(u, "TOUCH ALIGNED");
+    toast(u, "触摸已校准");
 }
 
 /* --- touch --- */
@@ -801,7 +808,7 @@ int watched(const ui_t *u, const plane_t *p)
  * else its address: the plane itself, whatever flight it flies next */
 static void watch_toggle(ui_t *u, const plane_t *p, ui_cmd_t *cmd)
 {
-    char id[WATCH_ID], text[WATCH_TEXT], said[40];
+    char id[WATCH_ID], text[WATCH_TEXT], said[80];
     if (p->reg[0]) snprintf(id, sizeof id, "%s", p->reg);
     else snprintf(id, sizeof id, "%06X", (unsigned)(p->icao & 0xFFFFFF));
     int n = 0;
@@ -811,13 +818,13 @@ static void watch_toggle(ui_t *u, const plane_t *p, ui_cmd_t *cmd)
         n += snprintf(text + n, sizeof text - (size_t)n, "%s%s", n ? ", " : "", u->watch.w[i].id);
     }
     if (watched(u, p)) {
-        snprintf(said, sizeof said, "NOT WATCHED: %s", id);
+        snprintf(said, sizeof said, "不再关注 %s", id);
     } else if (u->watch.n >= WATCH_MAX) {
-        toast(u, "WATCH LIST FULL");
+        toast(u, "关注列表满了");
         return;
     } else {
         snprintf(text + n, sizeof text - (size_t)n, "%s%s", n ? ", " : "", id);
-        snprintf(said, sizeof said, "WATCHING %s", id);
+        snprintf(said, sizeof said, "已关注 %s", id);
     }
     snprintf(u->watch_text, sizeof u->watch_text, "%s", text);
     watch_set(&u->watch, text);                        // the button shows it at once, the firmware's copy next frame
@@ -827,9 +834,9 @@ static void watch_toggle(ui_t *u, const plane_t *p, ui_cmd_t *cmd)
 
 static void say_range(ui_t *u)
 {
-    char b[24], d[16];
+    char b[48], d[32];
     fmt_dist(u, range_km(&u->cfg), d, sizeof d);
-    snprintf(b, sizeof b, "RANGE %s", d);
+    snprintf(b, sizeof b, "范围 %s", d);
     toast(u, b);
 }
 
@@ -944,7 +951,7 @@ void ui_open_sea(ui_t *u, ui_cmd_t *cmd)
     ui_open_look(u, cmd, LOOK_RADAR);
     u->sea_on = 1;
     cmd->refetch = 1;
-    toast(u, "SHIPS");
+    toast(u, "船舶");
 }
 #endif
 
@@ -1342,11 +1349,11 @@ void ui_touch(ui_t *u, int down, int x, int y, int rx, int ry, uint32_t now, ui_
             (void)view;
 #endif
         } else if (u->t_moved && u->t_turn == 1) {
-            if (u->cfg.up <= 4 || u->cfg.up >= 356) { u->cfg.up = 0; toast(u, "NORTH UP"); }   // close is north
+            if (u->cfg.up <= 4 || u->cfg.up >= 356) { u->cfg.up = 0; toast(u, "北朝上"); }   // close is north
             cmd->cfg = 1;
 #if UI_DESK
         } else if (u->t_moved && u->t_turn == 3) {
-            if (u->dome_up <= 4 || u->dome_up >= 356) { u->dome_up = 0; toast(u, "NORTH UP"); }
+            if (u->dome_up <= 4 || u->dome_up >= 356) { u->dome_up = 0; toast(u, "北朝上"); }
             cmd->dome_up = 1;
 #endif
         } else if (u->t_moved && u->t_turn == 2) {
@@ -1382,7 +1389,7 @@ void ui_touch(ui_t *u, int down, int x, int y, int rx, int ry, uint32_t now, ui_
 // BOOT: short = next range, long = back to the scope. on the alignment page: skip it
 void ui_button(ui_t *u, int ev, ui_cmd_t *cmd)
 {
-    if (u->view == VIEW_CAL) { u->view = VIEW_MAIN; toast(u, "TOUCH SKIPPED"); return; }
+    if (u->view == VIEW_CAL) { u->view = VIEW_MAIN; toast(u, "已跳过校准"); return; }
     /* the weather has no range and no planes to step through: a press turns its pages, the one way to them
      * on a board without touch */
     if (ev == 1 && u->view == VIEW_MAIN && u->cfg.look == LOOK_WEATHER) { next_wx_page(u); return; }

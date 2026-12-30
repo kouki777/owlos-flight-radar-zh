@@ -599,7 +599,7 @@ static void dome_rim(canvas_t *cv, int up)
         const float s = sinf(t), c = cosf(t), r0 = R + 2.0f * k, len = (a % 30 == 0 ? 4.5f : 2.5f) * k;
         gfx_line(cv, cx - s * r0, cy - c * r0, cx - s * (r0 + len), cy - c * (r0 + len), 1.0f, C_PRIM, a % 30 ? 110 : 170);
     }
-    static const char *const W[4] = { "N", "E", "S", "W" };
+    static const char *const W[4] = { "北", "东", "南", "西" };
     const float rl = R + 9.5f * k;                     // beyond the marks of the sun and the moon under the horizon
     for (int q = 0; q < 4; q++) {
         const float a = (float)(q * 90 - up) * D2R, x = cx - sinf(a) * rl, y = cy - cosf(a) * rl;
@@ -625,8 +625,8 @@ static void star_title(int s, char *buf, int sz)
     for (int i = 0; i < STAR_NAMES; i++)
         if (STAR_NAME[i].star == s) { snprintf(buf, (size_t)sz, "%s", STAR_NAME[i].name); return; }
     if (STAR[s].greek) snprintf(buf, (size_t)sz, "%s", STAR_GREEK[STAR[s].greek - 1]);
-    else if (STAR[s].flam) snprintf(buf, (size_t)sz, "STAR %d", STAR[s].flam);
-    else snprintf(buf, (size_t)sz, "STAR");
+    else if (STAR[s].flam) snprintf(buf, (size_t)sz, "恒星 %d", STAR[s].flam);
+    else snprintf(buf, (size_t)sz, "恒星");
 }
 
 // a line of a figure: its ends short of the stars, so they stand free, and cut at the horizon
@@ -672,7 +672,7 @@ static void dome_stars(ui_t *u, canvas_t *cv)
     }
     lbox_t own = { 0, 0, 0, 0 };                       // the picked star's name, dome_bodies': the others make way for it
     if (sel >= 0) {
-        char buf[40];
+        char buf[80];
         star_title(sel, buf, sizeof buf);
         own = label_spot(NULL, 0, (float)D->sx[sel] * 0.125f, (float)D->sy[sel] * 0.125f, star_r(sel) + 4 * dk(), buf);
     }
@@ -724,7 +724,7 @@ static void dome_bodies(ui_t *u, canvas_t *cv)
     if (star >= 0) {                                   // the picked one: a ring round it
         const float x = (float)D->sx[star] * 0.125f, y = (float)D->sy[star] * 0.125f, dx = x - DOME_CX, dy = y - DOME_CY;
         if (dx * dx + dy * dy < R * R) {
-            char buf[40];
+            char buf[80];
             star_title(star, buf, sizeof buf);
             gfx_ring(cv, x, y, star_r(star) + 4 * k, 1.3f * k, C_FOCUS, 240);
             label(cv, used, &nu, x, y, star_r(star) + 4 * k, buf, 255);
@@ -745,57 +745,57 @@ static void dome_bodies(ui_t *u, canvas_t *cv)
 
 static void fmt_in(int32_t s, char *buf, int sz)
 {
-    if (s < 60) { snprintf(buf, (size_t)sz, "<1M"); return; }
+    if (s < 60) { snprintf(buf, (size_t)sz, "1分内"); return; }
     const int h = (int)(s / 3600), m = (int)(s / 60 % 60);
-    if (h) snprintf(buf, (size_t)sz, "%dH %02dM", h, m);
-    else snprintf(buf, (size_t)sz, "%dM", m);
+    if (h) snprintf(buf, (size_t)sz, "%d时%02d分", h, m);
+    else snprintf(buf, (size_t)sz, "%d分", m);
 }
 
 static const char *daypart(void)
 {
     const float h = D->alt[AST_SUN];
-    if (h >= SUN_H0) return "DAY";
-    if (h >= -6.0f) return D->sun_up ? "DAWN" : "DUSK";
-    if (h >= DARK_H) return "TWILIGHT";
-    return "NIGHT";
+    if (h >= SUN_H0) return "白天";
+    if (h >= -6.0f) return D->sun_up ? "黎明" : "黄昏";
+    if (h >= DARK_H) return "暮光";
+    return "夜晚";
 }
 
 // what comes next for the sun: its setting, the dark, its rising
 static void next_sun(char *buf, int sz)
 {
-    char t[16];
+    char t[32];
     const float h = D->alt[AST_SUN];
     const int32_t set = left(D->set[AST_SUN], D->utc), rise = left(D->rise[AST_SUN], D->utc), dark = left(D->dark, D->utc);
     if (h >= SUN_H0) {
-        if (!set) { snprintf(buf, (size_t)sz, "SUN UP ALL DAY"); return; }
+        if (!set) { snprintf(buf, (size_t)sz, "全天不落"); return; }
         fmt_in(set, t, sizeof t);
-        snprintf(buf, (size_t)sz, "SUNSET IN %s", t);
+        snprintf(buf, (size_t)sz, "%s后日落", t);
     } else if (dark && h > DARK_H && dark < rise) {    // going down: the dark first
         fmt_in(dark, t, sizeof t);
-        snprintf(buf, (size_t)sz, "DARK IN %s", t);
+        snprintf(buf, (size_t)sz, "%s后天黑", t);
     } else if (rise) {
         fmt_in(rise, t, sizeof t);
-        snprintf(buf, (size_t)sz, "SUNRISE IN %s", t);
-    } else snprintf(buf, (size_t)sz, "NO SUNRISE TODAY");
+        snprintf(buf, (size_t)sz, "%s后日出", t);
+    } else snprintf(buf, (size_t)sz, "今天没有日出");
 }
 
 static const char *moon_words(void)
 {
     const float p = D->phase;
-    if (p < 0.03f || p > 0.97f) return "NEW";
-    if (p < 0.22f) return "WAXING";
-    if (p < 0.28f) return "FIRST QTR";
-    if (p < 0.47f) return "WAXING";
-    if (p < 0.53f) return "FULL";
-    if (p < 0.72f) return "WANING";
-    if (p < 0.78f) return "LAST QTR";
-    return "WANING";
+    if (p < 0.03f || p > 0.97f) return "新月";
+    if (p < 0.22f) return "渐盈";
+    if (p < 0.28f) return "上弦月";
+    if (p < 0.47f) return "渐盈";
+    if (p < 0.53f) return "满月";
+    if (p < 0.72f) return "渐亏";
+    if (p < 0.78f) return "下弦月";
+    return "渐亏";
 }
 
 #if RADAR_ROUND
 #define UP_ROWS  12              /* the round glass has no list: its card's NEXT goes round as many */
 #else
-#define UP_HY    (DOME_LIST_Y0 - (PANEL_WIDE ? 12 : 9))   /* UP NOW's caption */
+#define UP_HY    (DOME_LIST_Y0 - (PANEL_WIDE ? 12 : 13))   /* UP NOW's caption */
 #define UP_Y0    DOME_LIST_Y0
 #define UP_H     DOME_LIST_H
 #define UP_ROWS  ((BTN_Y - 2 - UP_Y0) / UP_H)
@@ -835,28 +835,28 @@ static void small_line(canvas_t *cv, int y, const char *s, uint32_t c)
 
 static void dome_overview(ui_t *u, canvas_t *cv)
 {
-    char buf[40];
+    char buf[80];
     const int wide = PANEL_WIDE;
     const int64_t now = ((int64_t)D->utc + D->tz) % 86400;   // home's clock once the forecast has said it
     snprintf(buf, sizeof buf, D->tz_ok ? "%02d:%02d" : "%02d:%02d UTC", (int)(now / 3600), (int)(now / 60 % 60));
-    panel_title(u, cv, "SKY", D->utc ? buf : NULL);
+    panel_title(u, cv, "星空", D->utc ? buf : NULL);
     if (!D->utc) {
-        small_line(cv, 22, "NO CLOCK YET", C_DIM);
-        small_line(cv, 36, wide ? "THE SKY COMES WITH THE TIME" : "IT NEEDS THE TIME", C_QUIET);
+        small_line(cv, 22, "还没对时", C_DIM);
+        small_line(cv, 36, wide ? "对时后显示星空" : "需要先联网对时", C_QUIET);
         return;
     }
     if (gfx_touches(cv, 18, 34)) font_text(cv, &FONT_MEDIUM, TX, wide ? 19 : 20, daypart(), C_FOCUS, 255);
     next_sun(buf, sizeof buf);
-    small_line(cv, wide ? 36 : 34, buf, C_DIM);
-    snprintf(buf, sizeof buf, "MOON %d%% %s", (int)lroundf(D->lit * 100.0f), moon_words());
-    small_line(cv, wide ? 49 : 43, buf, C_DIM);
+    small_line(cv, wide ? 36 : 35, buf, C_DIM);
+    snprintf(buf, sizeof buf, "月亮 %d%% %s", (int)lroundf(D->lit * 100.0f), moon_words());
+    small_line(cv, wide ? 49 : 46, buf, C_DIM);
     if (gfx_touches(cv, UP_HY - 3, UP_HY + 9)) {
-        hud_text(cv, TX, UP_HY, "UP NOW", C_QUIET, 230);
+        hud_text(cv, TX, UP_HY, "现在能看到", C_QUIET, 230);
         if (wide) {
-            hud_text(cv, NEAR_ALT_R - hud_width("ALT"), UP_HY, "ALT", C_QUIET, 230);
-            hud_text(cv, NEAR_DIST_R - hud_width("DIR"), UP_HY, "DIR", C_QUIET, 230);
+            hud_text(cv, NEAR_ALT_R - hud_width("高度"), UP_HY, "高度", C_QUIET, 230);
+            hud_text(cv, NEAR_DIST_R - hud_width("方向"), UP_HY, "方向", C_QUIET, 230);
         }
-        gfx_hline(cv, TX, TX2, UP_HY + (HUD_BIG ? 9 : 7), C_QUIET, 110);
+        gfx_hline(cv, TX, TX2, UP_HY + (HUD_BIG ? 9 : 10), C_QUIET, 110);
     }
     int ord[UP_MAX];
     const int n = up_order(ord);
@@ -867,7 +867,7 @@ static void dome_overview(ui_t *u, canvas_t *cv)
         if (ui_pressing(u) && u->t_hit == HIT_ROW + k) gfx_fill(cv, TX - 2, y - 1, TX2 - TX + 4, UP_H - 1, C_PRIM, 60);
         const float my = y + UP_H / 2.0f - 0.5f;
         float alt, az;
-        char name[40];
+        char name[80];
         id_altaz(i, &alt, &az);
         if (i >= AST_N) star_title(i - AST_N, name, sizeof name);
         else snprintf(name, sizeof name, "%s", astro_name(i));
@@ -887,7 +887,7 @@ static void dome_overview(ui_t *u, canvas_t *cv)
             micro_text(cv, TX2 - micro_width(buf, 1), y + 3, buf, C_DIM, 230, 1);
         }
     }
-    if (!n) small_line(cv, UP_Y0 + 2, "NOTHING YET", C_DIM);
+    if (!n) small_line(cv, UP_Y0 + 2, "还没有", C_DIM);
 }
 #endif
 
@@ -903,26 +903,26 @@ static void fmt_clock(uint32_t t, char *buf, int sz)
 
 static void fmt_date(uint32_t t, char *buf, int sz)
 {
-    static const char *const MON[12] = { "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC" };
+    static const char *const MON[12] = { "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月" };
     int y, m, d;
     civil_date(((int64_t)t + D->tz) / 86400, &y, &m, &d);
-    snprintf(buf, (size_t)sz, "%s %d", MON[(m + 11) % 12], d);
+    snprintf(buf, (size_t)sz, "%s%d日", MON[(m + 11) % 12], d);
 }
 
 #if !RADAR_ROUND
 /* a page's title: its name, and the day it tells of, UTC's until home's clock is known */
 static void page_title(ui_t *u, canvas_t *cv, const char *name)
 {
-    char d[16], t[24];
+    char d[32], t[48];
     fmt_date(D->utc, d, sizeof d);
-    snprintf(t, sizeof t, D->tz_ok ? "%s" : "%s UTC", d);
+    snprintf(t, sizeof t, "%s", d);
     panel_title(u, cv, name, t);
 }
 
 /* a time of this day in its row: bright still to come, dim gone by, quiet when it does not come */
 static int time_row(canvas_t *cv, int y, const char *key, uint32_t t)
 {
-    char buf[16];
+    char buf[32];
     fmt_clock(t, buf, sizeof buf);
     return panel_row(cv, y, key, buf, !t ? C_QUIET : t > D->utc ? C_PRIM : C_DIM);
 }
@@ -930,9 +930,9 @@ static int time_row(canvas_t *cv, int y, const char *key, uint32_t t)
 /* a full or a new moon: its day, TODAY, and the hour where the row has the room */
 static int phase_row(canvas_t *cv, int y, const char *key, uint32_t t)
 {
-    char d[16], c[16], buf[32];
+    char d[32], c[32], buf[64];
     const int today = ((int64_t)t + D->tz) / 86400 == ((int64_t)D->utc + D->tz) / 86400;
-    if (today) snprintf(d, sizeof d, "TODAY");
+    if (today) snprintf(d, sizeof d, "今天");
     else fmt_date(t, d, sizeof d);
     fmt_clock(t, c, sizeof c);
     snprintf(buf, sizeof buf, "%s %s", d, c);
@@ -966,46 +966,46 @@ static void day_strip(canvas_t *cv, int y)
 // SUN: this day's rising and setting, how long it is and how much longer than the day before, noon, the twilights
 static void dome_sun(ui_t *u, canvas_t *cv)
 {
-    char buf[32], ch[12];
-    page_title(u, cv, "SUN");
+    char buf[64], ch[24];
+    page_title(u, cv, "太阳");
     int y = PANEL_WIDE ? 22 : 20;
-    y = time_row(cv, y, "RISE", D->rise_t);
-    y = time_row(cv, y, "SET", D->set_t);
+    y = time_row(cv, y, "升起", D->rise_t);
+    y = time_row(cv, y, "落下", D->set_t);
     const int32_t dv = D->day_len - D->day_was;        // longer than the day before by this, or shorter
-    if (dv > -60 && dv < 60) snprintf(ch, sizeof ch, "%+dS", (int)dv);
-    else snprintf(ch, sizeof ch, "%+dM", (int)((dv + (dv > 0 ? 30 : -30)) / 60));
+    if (dv > -60 && dv < 60) snprintf(ch, sizeof ch, "%+d秒", (int)dv);
+    else snprintf(ch, sizeof ch, "%+d分", (int)((dv + (dv > 0 ? 30 : -30)) / 60));
     const int mins = (D->day_len + 30) / 60;
-    if (D->day_len >= 86400) snprintf(buf, sizeof buf, "ALL DAY");
-    else if (D->day_len <= 0) snprintf(buf, sizeof buf, "NO SUN");
-    else snprintf(buf, sizeof buf, PANEL_WIDE ? "%dH %02dM  %s" : "%dH%02dM %s", mins / 60, mins % 60, ch);
-    y = panel_row(cv, y, "DAY", buf, C_PRIM);
+    if (D->day_len >= 86400) snprintf(buf, sizeof buf, "全天");
+    else if (D->day_len <= 0) snprintf(buf, sizeof buf, "没有太阳");
+    else snprintf(buf, sizeof buf, PANEL_WIDE ? "%d时%02d分 %s" : "%d:%02d %s", mins / 60, mins % 60, ch);
+    y = panel_row(cv, y, "昼长", buf, C_PRIM);
     fmt_clock(D->noon_t, buf, sizeof buf);
     snprintf(buf + strlen(buf), sizeof buf - strlen(buf), PANEL_WIDE ? "  %d\xC2\xB0" : " %d\xC2\xB0", (int)lroundf(D->noon_alt));
-    y = panel_row(cv, y, "NOON", buf, D->noon_t > D->utc ? C_PRIM : C_DIM);
-    y = time_row(cv, y, "DAWN", D->dawn_t);
-    y = time_row(cv, y, "DUSK", D->dusk_t);
-    y = time_row(cv, y, "DARK", D->dark_t);
+    y = panel_row(cv, y, "正午", buf, D->noon_t > D->utc ? C_PRIM : C_DIM);
+    y = time_row(cv, y, "黎明", D->dawn_t);
+    y = time_row(cv, y, "黄昏", D->dusk_t);
+    y = time_row(cv, y, "天黑", D->dark_t);
     day_strip(cv, y + (PANEL_WIDE ? 8 : 6));
 }
 
 // MOON: its phase and its age, when it rises and sets this day, the next full and new moons
 static void dome_moon(ui_t *u, canvas_t *cv)
 {
-    char buf[24];
+    char buf[48];
     const int wide = PANEL_WIDE;
-    page_title(u, cv, "MOON");
+    page_title(u, cv, "月亮");
     // the phase in big letters, as NOW's part of the day
     if (gfx_touches(cv, 18, 36)) font_text(cv, &FONT_MEDIUM, TX, wide ? 19 : 20, moon_words(), C_FOCUS, 255);
     int y = wide ? 42 : 37;
     snprintf(buf, sizeof buf, "%d%%", (int)lroundf(D->lit * 100.0f));
-    y = panel_row(cv, y, "LIT", buf, C_PRIM);
+    y = panel_row(cv, y, "亮面", buf, C_PRIM);
     const int age = (int)lround(D->phase * SYNODIC);
-    snprintf(buf, sizeof buf, age == 1 ? "%d DAY" : "%d DAYS", age);
-    y = panel_row(cv, y, "AGE", buf, C_PRIM);
-    y = time_row(cv, y, "RISE", D->mrise_t);
-    y = time_row(cv, y, "SET", D->mset_t);
-    y = phase_row(cv, y, "FULL", D->full_t);
-    y = phase_row(cv, y, "NEW", D->new_t);
+    snprintf(buf, sizeof buf, age == 1 ? "%d 天" : "%d 天", age);
+    y = panel_row(cv, y, "月龄", buf, C_PRIM);
+    y = time_row(cv, y, "升起", D->mrise_t);
+    y = time_row(cv, y, "落下", D->mset_t);
+    y = phase_row(cv, y, "满月", D->full_t);
+    y = phase_row(cv, y, "新月", D->new_t);
     // the moon as it is, big, in the room under the rows
     const float room = (float)(BTN_Y - y), r = fminf(fminf(room / 2.0f - 8.0f, (TX2 - TX) / 2.0f - 6.0f), wide ? 34.0f : 26.0f);
     if (r >= 8.0f) moon_pic(cv, (TX + TX2) / 2.0f, (float)y + room / 2.0f, r, moon_side(u, D->phase), 255);
@@ -1014,7 +1014,7 @@ static void dome_moon(ui_t *u, canvas_t *cv)
 #endif
 
 // NOW, SUN, MOON: the panel's pages, the one shown lit
-static const char *const PAGE_NAME[3] = { "NOW", "SUN", "MOON" };
+static const char *const PAGE_NAME[3] = { "现在", "太阳", "月亮" };
 
 #if !RADAR_ROUND
 static void page_buttons(ui_t *u, canvas_t *cv)
@@ -1029,55 +1029,55 @@ static void page_buttons(ui_t *u, canvas_t *cv)
 static void dome_buttons(ui_t *u, canvas_t *cv)
 {
     if (RADAR_EPAPER || !gfx_touches(cv, BTN_Y - 1, BTN_Y + BTN_H + 1)) return;
-    button(cv, TX - 3, BTN_Y, BTN2_W, BTN_H, "NEXT", ui_pressing(u) && u->t_hit == HIT_BTN + 1 ? 2 : 0);
-    button(cv, TX - 3 + BTN2_W + 3, BTN_Y, BTN2_W, BTN_H, "X", ui_pressing(u) && u->t_hit == HIT_BTN + 2 ? 2 : 0);
+    button(cv, TX - 3, BTN_Y, BTN2_W, BTN_H, "下个", ui_pressing(u) && u->t_hit == HIT_BTN + 1 ? 2 : 0);
+    button(cv, TX - 3 + BTN2_W + 3, BTN_Y, BTN2_W, BTN_H, "关闭", ui_pressing(u) && u->t_hit == HIT_BTN + 2 ? 2 : 0);
 }
 
 // the picked one's card: how high, which way, when it comes up or goes down, how bright, how far a body is, a star's
 // constellation
 static void dome_card(ui_t *u, canvas_t *cv, int i)
 {
-    char buf[40], t[16], name[40];
+    char buf[80], t[32], name[80];
     const int wide = PANEL_WIDE, star = i >= AST_N ? i - AST_N : -1;
-    const char *kind = star >= 0 || i == AST_SUN ? "STAR" : i == AST_MOON ? "MOON" : "PLANET";
+    const char *kind = star >= 0 || i == AST_SUN ? "恒星" : i == AST_MOON ? "月亮" : "行星";
     float alt, az;
     id_altaz(i, &alt, &az);
     if (star >= 0) star_title(star, name, sizeof name);
     else snprintf(name, sizeof name, "%s", astro_name(i));
     if (!wide) panel_title(u, cv, kind, NULL);
-    else panel_title(u, cv, "SKY", kind);
+    else panel_title(u, cv, "星空", kind);
     const int y0 = wide ? 52 : 46, vy = y0 + (wide ? 12 : 9);
     if (gfx_touches(cv, 19, vy + 26)) {
         font_text_clip(cv, &FONT_MEDIUM, TX, wide ? 19 : 21, name, C_FOCUS, 255, PW - 10);
-        if (star >= 0) snprintf(buf, sizeof buf, "IN %s", CON[STAR[star].con].name);
-        else if (i == AST_MOON) snprintf(buf, sizeof buf, "%d%% LIT, %s", (int)lroundf(D->lit * 100.0f), moon_words());
-        else snprintf(buf, sizeof buf, "MAG %.1f", (double)D->b[i].mag);
-        small_line(cv, wide ? 36 : 34, buf, C_DIM);
-        if (wide) font_text(cv, &FONT_SMALL, TX, y0 + 1, "ALTITUDE, DEG", C_QUIET, 240);
-        else micro_text(cv, TX, y0 + 2, "ALTITUDE, DEG", C_QUIET, 230, 1);
+        if (star >= 0) snprintf(buf, sizeof buf, "位于%s", CON[STAR[star].con].name);
+        else if (i == AST_MOON) snprintf(buf, sizeof buf, "亮 %d%%，%s", (int)lroundf(D->lit * 100.0f), moon_words());
+        else snprintf(buf, sizeof buf, "星等 %.1f", (double)D->b[i].mag);
+        small_line(cv, wide ? 36 : 35, buf, C_DIM);
+        if (wide) font_text(cv, &FONT_SMALL, TX, y0 + 1, "高度角（度）", C_QUIET, 240);
+        else micro_text(cv, TX, y0 + 2, "高度角（度）", C_QUIET, 230, 1);
         snprintf(buf, sizeof buf, "%+d", (int)lroundf(alt));   // the big letters have no degree sign
         font_text(cv, &FONT_LARGE, TX - 1, vy, buf, alt < 0 ? C_DIM : star >= 0 ? star_colour(star) : body_colour(i), 255);
     }
     int y = y0 + (wide ? 42 : 38);
     snprintf(buf, sizeof buf, "%03d\xC2\xB0 %s", (int)lroundf(az) % 360, compass8(az));
-    y = panel_row(cv, y, "DIR", buf, C_PRIM);
+    y = panel_row(cv, y, "方向", buf, C_PRIM);
     // up, when it goes down; down, when it comes up. which is next says which it is, at the horizon too
     const int32_t rise = star >= 0 ? star_cross(star, 1) : left(D->rise[i], D->utc);
     const int32_t set = star >= 0 ? star_cross(star, 0) : left(D->set[i], D->utc);
     const int up = rise && set ? set < rise : alt >= 0, s = up ? set : rise;
-    if (s) { fmt_in(s, t, sizeof t); snprintf(buf, sizeof buf, "IN %s", t); }
-    else if (star >= 0) snprintf(buf, sizeof buf, "NEVER");   // round the pole, up at every hour of the year
-    else snprintf(buf, sizeof buf, up ? "UP ALL DAY" : "DOWN ALL DAY");
-    y = panel_row(cv, y, up ? "SET" : "RISE", buf, C_PRIM);
+    if (s) { fmt_in(s, t, sizeof t); snprintf(buf, sizeof buf, "%s后", t); }
+    else if (star >= 0) snprintf(buf, sizeof buf, "不会");   // round the pole, up at every hour of the year
+    else snprintf(buf, sizeof buf, up ? "全天可见" : "全天不可见");
+    y = panel_row(cv, y, up ? "落下" : "升起", buf, C_PRIM);
     if (star >= 0) {
         snprintf(buf, sizeof buf, "%.1f", (double)star_mag(star));
-        panel_row(cv, y, "MAG", buf, C_DIM);
+        panel_row(cv, y, "星等", buf, C_DIM);
         dome_buttons(u, cv);
         return;
     }
-    if (i == AST_MOON) snprintf(buf, sizeof buf, "%.0f KM", (double)D->b[i].dist * 6378.14);
-    else snprintf(buf, sizeof buf, "%.2f AU", (double)D->b[i].dist);
-    panel_row(cv, y, "DIST", buf, C_DIM);
+    if (i == AST_MOON) snprintf(buf, sizeof buf, "%.1f万公里", (double)D->b[i].dist * 0.637814);
+    else snprintf(buf, sizeof buf, "%.1f亿公里", (double)D->b[i].dist * 1.495978707);
+    panel_row(cv, y, "距离", buf, C_DIM);
     dome_buttons(u, cv);
 }
 
@@ -1100,10 +1100,10 @@ static void corner_words(canvas_t *cv, int y, const char *s, uint32_t c, int a)
 
 static void dome_corners(const ui_t *u, canvas_t *cv)
 {
-    char buf[16];
-    if (u->dome_up) snprintf(buf, sizeof buf, HUD_BIG ? "UP %03d\xC2\xB0" : "UP %03d*", u->dome_up);   // the pixel font's * is a degree
-    corner_words(cv, CORNER_TOP, u->dome_up ? buf : "NORTH UP", u->dome_up ? C_FOCUS : C_QUIET, 235);
-    if (!RADAR_EPAPER) corner_words(cv, CORNER_BOT, "DRAG: TURN", C_QUIET, 200);   // paper: no finger
+    char buf[32];
+    if (u->dome_up) snprintf(buf, sizeof buf, HUD_BIG ? "朝上 %03d\xC2\xB0" : "朝上 %03d\xC2\xB0", u->dome_up);   // the pixel font's * is a degree
+    corner_words(cv, CORNER_TOP, u->dome_up ? buf : "北朝上", u->dome_up ? C_FOCUS : C_QUIET, 235);
+    if (!RADAR_EPAPER) corner_words(cv, CORNER_BOT, "拖动旋转", C_QUIET, 200);   // paper: no finger
 }
 
 #else
@@ -1146,7 +1146,7 @@ static uint32_t time_c(uint32_t t) { return !t ? C_QUIET : t > D->utc ? C_PRIM :
 // the picked one: what it is, how high and which way, when it goes down or comes up, how bright or how far
 static void round_body(ui_t *u, canvas_t *cv, int i)
 {
-    char buf[40], far[16], tm[16], name[40];
+    char buf[80], far[32], tm[32], name[80];
     const int star = i >= AST_N ? i - AST_N : -1, x = SCX - CARD_W / 2, y = card_y(u);
     const uint32_t col = star >= 0 ? star_colour(star) : body_colour(i);
     if (!card_frame(u, cv, y, col)) return;
@@ -1154,10 +1154,10 @@ static void round_body(ui_t *u, canvas_t *cv, int i)
     id_altaz(i, &alt, &az);
     if (star >= 0) star_title(star, name, sizeof name);
     else snprintf(name, sizeof name, "%s", astro_name(i));
-    card_head(cv, y, name, star >= 0 || i == AST_SUN ? "STAR" : i == AST_MOON ? "MOON" : "PLANET", CARD_W - 12);
-    if (star >= 0) snprintf(buf, sizeof buf, "IN %s", CON[STAR[star].con].name);
-    else if (i == AST_MOON) snprintf(buf, sizeof buf, "%d%% LIT, %s", (int)lroundf(D->lit * 100.0f), moon_words());
-    else snprintf(buf, sizeof buf, "MAG %.1f", (double)D->b[i].mag);
+    card_head(cv, y, name, star >= 0 || i == AST_SUN ? "恒星" : i == AST_MOON ? "月亮" : "行星", CARD_W - 12);
+    if (star >= 0) snprintf(buf, sizeof buf, "位于%s", CON[STAR[star].con].name);
+    else if (i == AST_MOON) snprintf(buf, sizeof buf, "亮 %d%%，%s", (int)lroundf(D->lit * 100.0f), moon_words());
+    else snprintf(buf, sizeof buf, "星等 %.1f", (double)D->b[i].mag);
     font_text_clip(cv, &FONT_SMALL, x + 6, y + 17, buf, C_DIM, 235, CARD_W - 12);
     snprintf(buf, sizeof buf, "%+d\xC2\xB0", (int)lroundf(alt));   // how high in its own colour, which way after it
     const int w = font_text(cv, &FONT_MEDIUM, x + 6, y + 27, buf, alt < 0 ? C_DIM : col, 255);
@@ -1167,18 +1167,18 @@ static void round_body(ui_t *u, canvas_t *cv, int i)
     const int32_t set = star >= 0 ? star_cross(star, 0) : left(D->set[i], D->utc);
     const int up = rise && set ? set < rise : alt >= 0, s = up ? set : rise;
     if (s) { fmt_in(s, tm, sizeof tm); snprintf(buf, sizeof buf, up ? "SETS IN %s" : "RISES IN %s", tm); }
-    else snprintf(buf, sizeof buf, star >= 0 ? "NEVER SETS" : up ? "UP ALL DAY" : "DOWN ALL DAY");
+    else snprintf(buf, sizeof buf, star >= 0 ? "NEVER SETS" : up ? "全天可见" : "全天不可见");
     micro_text(cv, x + 6, y + 45, buf, C_PRIM, 240, 1);
-    if (star >= 0) snprintf(far, sizeof far, "MAG %.1f", (double)star_mag(star));
-    else if (i == AST_MOON) snprintf(far, sizeof far, "%.0f KM", (double)D->b[i].dist * 6378.14);
-    else snprintf(far, sizeof far, "%.2f AU", (double)D->b[i].dist);
+    if (star >= 0) snprintf(far, sizeof far, "星等 %.1f", (double)star_mag(star));
+    else if (i == AST_MOON) snprintf(far, sizeof far, "%.1f万公里", (double)D->b[i].dist * 0.637814);
+    else snprintf(far, sizeof far, "%.1f亿公里", (double)D->b[i].dist * 1.495978707);
     micro_text(cv, x + CARD_W - 6 - micro_width(far, 1), y + 45, far, C_DIM, 230, 1);
 }
 
 // NOW: the part of the day and the hour, what the sun does next, the moon, the planets up
 static void round_now(ui_t *u, canvas_t *cv)
 {
-    char buf[48], clk[16];
+    char buf[96], clk[32];
     const int x = SCX - CARD_W / 2, y = CARD_Y;
     if (!card_frame(u, cv, y, C_PRIM)) return;
     const int64_t now = ((int64_t)D->utc + D->tz) % 86400;   // home's clock once the forecast has said it
@@ -1186,7 +1186,7 @@ static void round_now(ui_t *u, canvas_t *cv)
     card_head(cv, y, daypart(), clk, CARD_W - 12);
     next_sun(buf, sizeof buf);
     font_text_clip(cv, &FONT_SMALL, x + 6, y + 17, buf, C_PRIM, 245, CARD_W - 12);
-    snprintf(buf, sizeof buf, "MOON %d%% %s", (int)lroundf(D->lit * 100.0f), moon_words());
+    snprintf(buf, sizeof buf, "月亮 %d%% %s", (int)lroundf(D->lit * 100.0f), moon_words());
     font_text_clip(cv, &FONT_SMALL, x + 6, y + 29, buf, C_DIM, 235, CARD_W - 12);
     int n = snprintf(buf, sizeof buf, "UP:"), any = 0;
     for (int i = AST_MERCURY; i < AST_N; i++) {        // the planets up, as many as the card has room for
@@ -1202,12 +1202,12 @@ static void round_now(ui_t *u, canvas_t *cv)
 // SUN: this day's rising and setting, how long it is and how much longer than the day before, noon, the day's colours
 static void round_sun(ui_t *u, canvas_t *cv)
 {
-    char buf[32], tag[24], a[16], b[16], ch[12];
+    char buf[64], tag[48], a[32], b[32], ch[24];
     const int x = SCX - CARD_W / 2, y = CARD_Y;
     if (!card_frame(u, cv, y, body_colour(AST_SUN))) return;
     fmt_date(D->utc, a, sizeof a);
     snprintf(tag, sizeof tag, D->tz_ok ? "%s" : "%s UTC", a);
-    card_head(cv, y, "SUN", tag, CARD_W - 12);
+    card_head(cv, y, "太阳", tag, CARD_W - 12);
     fmt_clock(D->rise_t, a, sizeof a);
     fmt_clock(D->set_t, b, sizeof b);
     int tx = x + 6;
@@ -1216,12 +1216,12 @@ static void round_sun(ui_t *u, canvas_t *cv)
     tx += font_text(cv, &FONT_SMALL, tx, y + 17, "  SET ", C_DIM, 235);
     font_text(cv, &FONT_SMALL, tx, y + 17, b, time_c(D->set_t), 245);
     const int32_t dv = D->day_len - D->day_was;        // longer than the day before by this, or shorter
-    if (dv > -60 && dv < 60) snprintf(ch, sizeof ch, "%+dS", (int)dv);
-    else snprintf(ch, sizeof ch, "%+dM", (int)((dv + (dv > 0 ? 30 : -30)) / 60));
+    if (dv > -60 && dv < 60) snprintf(ch, sizeof ch, "%+d秒", (int)dv);
+    else snprintf(ch, sizeof ch, "%+d分", (int)((dv + (dv > 0 ? 30 : -30)) / 60));
     const int mins = (D->day_len + 30) / 60, some = D->day_len > 0 && D->day_len < 86400;
-    if (D->day_len >= 86400) snprintf(buf, sizeof buf, "ALL DAY");
-    else if (D->day_len <= 0) snprintf(buf, sizeof buf, "NO SUN");
-    else snprintf(buf, sizeof buf, "%dH %02dM", mins / 60, mins % 60);
+    if (D->day_len >= 86400) snprintf(buf, sizeof buf, "全天");
+    else if (D->day_len <= 0) snprintf(buf, sizeof buf, "没有太阳");
+    else snprintf(buf, sizeof buf, "%d时%02d分", mins / 60, mins % 60);
     const int w = font_text(cv, &FONT_MEDIUM, x + 6, y + 26, buf, C_PRIM, 255);
     if (some) micro_text(cv, x + 6 + w + 5, y + 31, ch, C_DIM, 230, 1);
     fmt_clock(D->noon_t, a, sizeof a);
@@ -1245,7 +1245,7 @@ static void round_sun(ui_t *u, canvas_t *cv)
 // MOON: its phase, how much of it is lit and its age, the next full or new moon, when it rises and sets this day
 static void round_moon(ui_t *u, canvas_t *cv)
 {
-    char buf[40], a[16], b[16], d[24];
+    char buf[80], a[32], b[32], d[48];
     const int x = SCX - CARD_W / 2, y = CARD_Y;
     if (!card_frame(u, cv, y, body_colour(AST_MOON))) return;
     const float mr = 15.0f;                            // the moon as it is, at the card's right
@@ -1259,14 +1259,14 @@ static void round_moon(ui_t *u, canvas_t *cv)
     const int today = ((int64_t)t + D->tz) / 86400 == ((int64_t)D->utc + D->tz) / 86400;
     if (today) { fmt_clock(t, a, sizeof a); snprintf(d, sizeof d, "TODAY %s", a); }
     else fmt_date(t, d, sizeof d);
-    snprintf(buf, sizeof buf, "%s %s", full ? "FULL" : "NEW", d);
+    snprintf(buf, sizeof buf, "%s %s", full ? "满月" : "新月", d);
     font_text_clip(cv, &FONT_SMALL, x + 6, y + 29, buf, today ? C_FOCUS : C_PRIM, 245, room);
     fmt_clock(D->mrise_t, a, sizeof a);
     fmt_clock(D->mset_t, b, sizeof b);
     int tx = x + 6;
-    tx += micro_text(cv, tx, y + 45, "RISE", C_DIM, 230, 1) + MICRO_ADV + 1;
+    tx += micro_text(cv, tx, y + 45, "升起", C_DIM, 230, 1) + MICRO_ADV + 1;
     tx += micro_text(cv, tx, y + 45, a, time_c(D->mrise_t), 240, 1) + 3 * MICRO_ADV;
-    tx += micro_text(cv, tx, y + 45, "SET", C_DIM, 230, 1) + MICRO_ADV + 1;
+    tx += micro_text(cv, tx, y + 45, "落下", C_DIM, 230, 1) + MICRO_ADV + 1;
     micro_text(cv, tx, y + 45, b, time_c(D->mset_t), 240, 1);
 }
 
@@ -1297,12 +1297,12 @@ void dome_draw(ui_t *u, canvas_t *cv)
 {
     if (!D) {                                          // its memory was not to be had just now: asked again each frame
 #if RADAR_ROUND
-        const char *s = "WAITING FOR MEMORY";
+        const char *s = "正在腾出内存";
         if (gfx_touches(cv, SCY - 10, SCY + 10)) font_text(cv, &FONT_SMALL, SCX - font_width(&FONT_SMALL, s) / 2, SCY - 5, s, C_DIM, 240);
         if (row_up(u)) round_row(u, cv);               // the way home all the same
 #else
-        panel_title(u, cv, "SKY", NULL);
-        small_line(cv, 22, "WAITING FOR MEMORY", C_DIM);
+        panel_title(u, cv, "星空", NULL);
+        small_line(cv, 22, "正在腾出内存", C_DIM);
 #endif
         return;
     }
@@ -1317,7 +1317,7 @@ void dome_draw(ui_t *u, canvas_t *cv)
     dome_corners(u, cv);
 #endif
     if (!D->utc && gfx_touches(cv, (int)DOME_CY - 10, (int)DOME_CY + 10)) {
-        const char *s = "NO CLOCK YET";
+        const char *s = "还没对时";
         font_text(cv, &FONT_SMALL, (int)DOME_CX - font_width(&FONT_SMALL, s) / 2, (int)DOME_CY - 5, s, C_DIM, 240);
     }
 #if RADAR_ROUND
@@ -1481,7 +1481,7 @@ int dome_key(ui_t *u, int key)
 const char *dome_key_word(const ui_t *u, int key)
 {
     if (!D || !D->utc) return NULL;
-    if (u->dome_sel) return key == KEY_UP ? "BEFORE" : key == KEY_DOWN ? "NEXT" : NULL;
+    if (u->dome_sel) return key == KEY_UP ? "BEFORE" : key == KEY_DOWN ? "下个" : NULL;
     if (key == KEY_UP) return PAGE_NAME[(u->dome_page + 2) % 3];
     if (key == KEY_DOWN) return PAGE_NAME[(u->dome_page + 1) % 3];
     return key == KEY_OK ? "PICK" : NULL;

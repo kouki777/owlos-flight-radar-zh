@@ -33,7 +33,7 @@ float astro_moon_phase(const astro_body_t *sun, const astro_body_t *moon)
 
 const char *astro_name(int which)
 {
-    static const char *const N[AST_N] = { "SUN", "MOON", "MERCURY", "VENUS", "MARS", "JUPITER", "SATURN" };
+    static const char *const N[AST_N] = { "太阳", "月亮", "水星", "金星", "火星", "木星", "土星" };
     return which >= 0 && which < AST_N ? N[which] : "";
 }
 

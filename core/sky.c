@@ -158,8 +158,8 @@ float plane_track(const sky_t *s, const plane_t *p, uint32_t now)
 
 const char *kind_name(int kind)
 {
-    static const char *N[KINDS] = { "JET", "LIGHT", "BIZJET", "HEAVY", "FAST", "HELICOPTER",
-                                    "GLIDER", "BALLOON", "DRONE", "GROUND" };
+    static const char *N[KINDS] = { "喷气客机", "轻型飞机", "公务机", "重型客机", "高速飞机", "直升机",
+                                    "滑翔机", "气球", "无人机", "地面车辆" };
     return kind >= 0 && kind < KINDS ? N[kind] : "?";
 }
 

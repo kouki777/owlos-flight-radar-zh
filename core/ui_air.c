@@ -100,14 +100,14 @@ static page_t *W;                  /* in the heap while the page is on the scree
 
 static const char *net_name(const air_net_t *n)
 {
-    if (!n->ssid[0]) return "HIDDEN";
+    if (!n->ssid[0]) return "隐藏网络";
     for (const char *p = n->ssid; *p; p++) if ((unsigned char)*p > ' ') return n->ssid;
-    return "NO NAME";                                  // only spaces
+    return "无名称";                                  // only spaces
 }
 
 static const char *sec_name(int sec)
 {
-    static const char *const S[] = { "OPEN", "WEP", "WPA", "WPA2", "WPA3" };
+    static const char *const S[] = { "无密码", "WEP", "WPA", "WPA2", "WPA3" };
     return S[sec <= AIR_WPA3 ? sec : AIR_WPA2];
 }
 
@@ -276,7 +276,7 @@ void air_page_frame(ui_t *u)
         W->full = 0.5f;
     }
     if (u->air_sel && !air_find(a, u->air_sel)) {      // not heard for a while
-        toast(u, "NETWORK GONE");
+        toast(u, "这个网络不见了");
         u->air_sel = 0;
         u->air_find = 0;
     }
@@ -332,7 +332,7 @@ void air_page_frame(ui_t *u)
 static void ch_numbers(const ui_t *u, canvas_t *cv, const air_t *a)
 {
     if (!gfx_touches(cv, (int)RG_F, GFX_H)) return;
-    char b[8];
+    char b[16];
     const air_net_t *mine = air_mine(a);
     const int cell = (int)RG_P - 2, h = HUD_BIG ? 5 : 4;
     for (int c = 1; c <= AIR_CH; c++) {
@@ -424,7 +424,7 @@ static void wave_draw(canvas_t *cv, const wave_t *w, uint32_t c, int state)
 
 static void waves_draw(ui_t *u, canvas_t *cv, const air_t *a)
 {
-    char b[16];
+    char b[32];
     const float sw = rg_s(RG_BACK + 1.5f), fw = rg_floor(sw);
     const int x0 = BX0 + (HUD_BIG ? 10 : 7), x1 = BX1 - (HUD_BIG ? 10 : 7);
     for (int db = (int)W->top; db > (int)FLOOR_DB; db -= 10) {   // the wall behind, its scale
@@ -564,7 +564,7 @@ static void column(canvas_t *cv, int c, float z, float v, float own, int lit)
 
 static void city_draw(ui_t *u, canvas_t *cv, const air_t *a)
 {
-    char b[16];
+    char b[32];
     const air_net_t *sel = air_find(a, u->air_sel), *mine = air_mine(a);
     const int seg = HUD_BIG ? 5 : 4;
     for (int z = a->rows; z >= 0; z--) {
@@ -659,9 +659,9 @@ static void air_list_draw(ui_t *u, canvas_t *full, const air_t *a)
         snprintf(b, sizeof b, "%d", (int)lroundf(shown(i)));
         font_text_clip(cv, &FONT_MEDIUM, l + 11, y + 2, net_name(n), n->id == u->air_sel ? C_FOCUS : c, 255, right - bw - 8 - (l + 11));
         font_text(cv, &FONT_MEDIUM, right - 4 - font_width(&FONT_MEDIUM, b), y + 2, b, faded(u, n) ? C_DIM : C_FOCUS, 255);
-        int at = snprintf(b, sizeof b, "%sCH %d  %s", air_new(a, n, u->now) ? "NEW  " : "", n->ch, sec_name(n->sec));
-        if (n->gen >= 6) at += snprintf(b + at, sizeof b - (size_t)at, "  WIFI %d", n->gen);
-        if (n->devices > 0) snprintf(b + at, sizeof b - (size_t)at, HUD_BIG ? "  %d ON IT" : "  %d ON", n->devices);
+        int at = snprintf(b, sizeof b, "%s信道 %d %s", air_new(a, n, u->now) ? "新 " : "", n->ch, sec_name(n->sec));
+        if (n->gen >= 6) at += snprintf(b + at, sizeof b - (size_t)at, " WiFi%d", n->gen);
+        if (n->devices > 0) snprintf(b + at, sizeof b - (size_t)at, HUD_BIG ? " %d台设备" : " %d台", n->devices);
         hud_text(cv, l + 11, y + LROW - (HUD_BIG ? 14 : 11), b, C_DIM, 240);
         level_bar(cv, right - 4 - bw, y + LROW - (HUD_BIG ? 12 : 10), bw, HUD_BIG ? 6 : 5, shown(i), c, faded(u, n));
         gfx_hline(cv, l + 2, right, y + LROW - 1, PAPER_OR(PA_DOTS, C_QUIET), PAPER_OR(256, 60));
@@ -682,7 +682,7 @@ static void air_list_draw(ui_t *u, canvas_t *full, const air_t *a)
 static void dial(const ui_t *u, canvas_t *cv, const air_net_t *n, float cx, float cy, float r)
 {
     if (!gfx_touches(cv, (int)(cy - r) - 4, (int)(cy + r) + 4)) return;
-    char b[8];
+    char b[16];
     const int step = HUD_BIG ? 1 : 2;                  // the 2.8": a petal two seconds
     const float r0 = r * 0.47f, wide = 6.2832f / (float)AIR_HIST * (float)step;
     for (int i = 0; i < AIR_HIST; i += step) {
@@ -713,7 +713,7 @@ static void dial(const ui_t *u, canvas_t *cv, const air_net_t *n, float cx, floa
     snprintf(b, sizeof b, "%d", (int)lroundf(n->level));
     const font_t *f = HUD_BIG ? &FONT_LARGE : &FONT_MEDIUM;
     font_text(cv, f, (int)cx - font_width(f, b) / 2, (int)cy - (HUD_BIG ? 16 : 10), b, C_FOCUS, 255);
-    micro_text(cv, (int)cx - micro_width("DBM", 1) / 2, (int)cy + (HUD_BIG ? 13 : 6), "DBM", C_DIM, 240, 1);
+    micro_text(cv, (int)cx - micro_width("dBm", 1) / 2, (int)cy + (HUD_BIG ? 13 : 6), "dBm", C_DIM, 240, 1);
 }
 
 // metres, feet for who has the radar in miles
@@ -721,7 +721,7 @@ static void far_text(const ui_t *u, char *b, int sz, float level)
 {
     const int ft = u->cfg.dist_unit == DIST_MI;
     const float m = air_metres(level) * (ft ? 3.281f : 1.0f);
-    snprintf(b, (size_t)sz, ft ? "~%d FT" : "~%d M", m < 10.0f ? (int)lroundf(fmaxf(m, 1.0f)) : (int)lroundf(m / 5.0f) * 5);
+    snprintf(b, (size_t)sz, ft ? "约 %d 英尺" : "约 %d 米", m < 10.0f ? (int)lroundf(fmaxf(m, 1.0f)) : (int)lroundf(m / 5.0f) * 5);
 }
 
 // one of FIND's columns: its side, its roof, its front in a level meter's steps. the older the darker
@@ -751,7 +751,7 @@ static void find_col(canvas_t *cv, const col_t *c)
 /* FIND: to walk with. the minute's spiral, how loud now, big, and whether it gets warmer */
 static void find_draw(const ui_t *u, canvas_t *cv, const air_net_t *n)
 {
-    char b[32];
+    char b[64];
     const float k = dk(), tr = air_trend(n), f = nearness(n->level), s = sp_s(SP_R), px = SP_X, py = sp_y(s);
     const int x0 = BX0 + (int)(8 * k), x1 = BX1 - (int)(8 * k), way = tr > TREND_DB ? 1 : tr < -TREND_DB ? -1 : 0;
     for (int i = 1; i < AIR_HIST; i++) {               // the way they go, on the floor
@@ -783,9 +783,9 @@ static void find_draw(const ui_t *u, canvas_t *cv, const air_net_t *n)
     if (gfx_touches(cv, y1 - 4, y1 + (int)(46 * k))) {
         snprintf(b, sizeof b, "%d", (int)lroundf(n->level));
         const int nw = font_text(cv, &FONT_HUGE, x0 - 2, y1, b, C_FOCUS, 255);
-        hud_text(cv, x0 + nw + 2, y1 + (HUD_BIG ? 27 : 28), "DBM", C_DIM, 240);
+        hud_text(cv, x0 + nw + 2, y1 + (HUD_BIG ? 27 : 28), "dBm", C_DIM, 240);
         const uint32_t c = way > 0 ? C_LOW : way < 0 ? C_PRIM : C_DIM;   // warm is amber, cold is blue
-        const char *w = way > 0 ? "WARMER" : way < 0 ? "COLDER" : "STEADY";
+        const char *w = way > 0 ? "更近了" : way < 0 ? "更远了" : "没变化";
         const int tx = x1 - font_width(&FONT_MEDIUM, w);
         font_text(cv, &FONT_MEDIUM, tx, ty, w, c, 255);
         const float ax = (float)tx - 13.0f * k, ay = (float)ty + 7.0f, r = 6.0f * k;
@@ -796,21 +796,21 @@ static void find_draw(const ui_t *u, canvas_t *cv, const air_net_t *n)
         font_text(cv, &FONT_MEDIUM, x1 - font_width(&FONT_MEDIUM, b), ty + (int)(14 * k), b, C_FOCUS, 255);
     }
     if (gfx_touches(cv, yn - 3, yn + 10)) {
-        hud_text(cv, W->sp[0][0] - hud_width("NOW") / 2, yn, "NOW", C_FOCUS, 245);
-        hud_text(cv, x0 + (HUD_BIG ? 6 : 4), yn, "THE LAST MINUTE", C_QUIET, 235);
+        hud_text(cv, W->sp[0][0] - hud_width("现在") / 2, yn, "现在", C_FOCUS, 245);
+        hud_text(cv, x0 + (HUD_BIG ? 6 : 4), yn, "最近一分钟", C_QUIET, 235);
     }
 }
 
 /* --- the panel --- */
 
-#define PL_Y0 DOME_LIST_Y0
+#define PL_Y0 (PANEL_WIDE ? DOME_LIST_Y0 : 78)
 #define PL_H  DOME_LIST_H
 #define PL_N  ((BTN_Y - 4 - PL_Y0) / PL_H)
-#define PL_HY (PL_Y0 - (PANEL_WIDE ? 13 : 10))
+#define PL_HY (PL_Y0 - 13)
 /* the panel's big line and the two small ones under it: on the 2.8" it runs under the way home's button, so below that */
 #define BIG_Y (PANEL_WIDE ? 19 : 26)
-#define SUB_Y (PANEL_WIDE ? 36 : 38)
-#define SUB2_Y (PANEL_WIDE ? 49 : 46)
+#define SUB_Y (PANEL_WIDE ? 36 : 41)
+#define SUB2_Y (PANEL_WIDE ? 49 : 52)
 
 static void line(canvas_t *cv, int y, const char *s, uint32_t c)
 {
@@ -836,7 +836,7 @@ static int panel_list(const ui_t *u, const air_t *a, int *out)
 static void totals(canvas_t *cv, const air_t *a)
 {
     int open = 0, old = 0, hidden = 0, six = 0, dev = 0, say = 0;
-    char b[24];
+    char b[48];
     for (int i = 0; i < a->nets; i++) {
         const air_net_t *n = &a->net[i];
         open += n->sec == AIR_OPEN;
@@ -846,8 +846,8 @@ static void totals(canvas_t *cv, const air_t *a)
         if (n->devices >= 0) { dev += n->devices; say++; }
     }
     const struct { const char *key; int v; uint32_t c; } R[] = {
-        { "OPEN", open, open ? C_LOW : C_DIM }, { "OLD LOCK", old, old ? C_LOW : C_DIM }, { "HIDDEN", hidden, C_PRIM },
-        { "WIFI 6, 7", six, C_PRIM }, { "DEVICES", dev, C_PRIM },
+        { "无密码", open, open ? C_LOW : C_DIM }, { "旧加密", old, old ? C_LOW : C_DIM }, { "隐藏网络", hidden, C_PRIM },
+        { "WIFI 6, 7", six, C_PRIM }, { "设备", dev, C_PRIM },
     };
     int y = PL_Y0;
     for (int k = 0; k < 5; k++, y += PL_H) {
@@ -859,51 +859,50 @@ static void totals(canvas_t *cv, const air_t *a)
         font_text(cv, f, TX2 - font_width(f, b), y + 1, b, R[k].c, 255);
     }
     if (!say) return;
-    snprintf(b, sizeof b, "%d OF %d SAY", say, a->nets);
+    snprintf(b, sizeof b, "%d/%d 个有上报", say, a->nets);
     line(cv, y + 1, b, C_QUIET);
 }
 
 static void overview(ui_t *u, canvas_t *cv, const air_t *a)
 {
-    static const char *const P[AIR_PAGES] = { "BUSY", "WAVES", "LIST" };
-    char b[48];
+    static const char *const P[AIR_PAGES] = { "忙闲", "信号", "列表" };
+    char b[96];
     const int wide = PANEL_WIDE, best = air_quietest(a);
     const air_net_t *mine = air_mine(a);
-    snprintf(b, sizeof b, !wide ? "%d" : a->nets == 1 ? "%d NET" : "%d NETS", a->nets);
-    panel_title(u, cv, "WIFI", a->nets ? b : NULL);
+    snprintf(b, sizeof b, !wide ? "%d" : a->nets == 1 ? "%d 个" : "%d 个", a->nets);
+    panel_title(u, cv, "WiFi", a->nets ? b : NULL);
     if (u->air_page == AIRP_WAVES && u->air_ch) {      // a channel a finger asked about
-        snprintf(b, sizeof b, "CHANNEL %d", u->air_ch);
+        snprintf(b, sizeof b, "信道 %d", u->air_ch);
         if (gfx_touches(cv, BIG_Y - 2, BIG_Y + 16)) font_text_clip(cv, &FONT_MEDIUM, TX, BIG_Y, b, C_FOCUS, 255, TX2 - TX);
-        snprintf(b, sizeof b, "BUSY %d%% OF THE TIME", (int)lroundf(a->busy[u->air_ch] * 100.0f));
-        if (!wide) snprintf(b, sizeof b, "BUSY %d%%", (int)lroundf(a->busy[u->air_ch] * 100.0f));
+        snprintf(b, sizeof b, "%d%% 的时间在忙", (int)lroundf(a->busy[u->air_ch] * 100.0f));
+        if (!wide) snprintf(b, sizeof b, "忙 %d%%", (int)lroundf(a->busy[u->air_ch] * 100.0f));
         line(cv, SUB_Y, b, C_DIM);
         const int on = air_on_channel(a, u->air_ch);
-        if (on == 1) snprintf(b, sizeof b, wide ? "1 NETWORK REACHES IT" : "1 REACHES IT");
-        else snprintf(b, sizeof b, wide ? "%d NETWORKS REACH IT" : "%d REACH IT", on);
+        if (on == 1) snprintf(b, sizeof b, wide ? "1 个网络用到它" : "1 个网络");
+        else snprintf(b, sizeof b, wide ? "%d 个网络用到它" : "%d 个网络", on);
         line(cv, SUB2_Y, b, C_DIM);
     } else {
-        if (!best) snprintf(b, sizeof b, "%s", RADAR_AIR_LISTEN ? "LISTENING" : "CANNOT LISTEN");
-        else snprintf(b, sizeof b, wide ? "QUIETEST: CH %d" : "BEST CH %d", best);
+        if (!best) snprintf(b, sizeof b, "%s", RADAR_AIR_LISTEN ? "正在监听" : "不能监听");
+        else snprintf(b, sizeof b, wide ? "最空闲：信道 %d" : "推荐信道 %d", best);
         if (gfx_touches(cv, BIG_Y - 2, BIG_Y + 16)) font_text_clip(cv, &FONT_MEDIUM, TX, BIG_Y, b, C_FOCUS, 255, TX2 - TX);
-        if (!best && !RADAR_AIR_LISTEN) snprintf(b, sizeof b, wide ? "ITS WIFI CHIP WILL NOT" : "NOT ON A P4");   // config.h
-        else if (!best) snprintf(b, sizeof b, wide ? "13 CHANNELS, ONE BY ONE" : "13 CHANNELS");
-        else if (!mine) snprintf(b, sizeof b, "OF 1, 6 AND 11");
-        else if (mine->ch == best) snprintf(b, sizeof b, wide ? "YOURS IS ON IT" : "YOU ARE ON IT");
-        else snprintf(b, sizeof b, wide ? "YOURS IS ON %d" : "YOURS: %d", mine->ch);
+        if (!best && !RADAR_AIR_LISTEN) snprintf(b, sizeof b, wide ? "它的 WiFi 芯片不支持" : "P4 不支持");   // config.h
+        else if (!best) snprintf(b, sizeof b, wide ? "逐个监听 13 个信道" : "共 13 个信道");
+        else if (!mine) snprintf(b, sizeof b, "1、6、11 里最空");
+        else if (mine->ch == best) snprintf(b, sizeof b, wide ? "你正在用它" : "你正在用它");
+        else snprintf(b, sizeof b, wide ? "你在信道 %d" : "你在信道 %d", mine->ch);
         line(cv, SUB_Y, b, best && mine ? C_HOME : C_DIM);
         if (best && mine) {
-            snprintf(b, sizeof b, wide ? "%d%% BUSY THERE, %d%% ON %d" : "%d%%, %d%% ON %d", (int)lroundf(a->busy[mine->ch] * 100.0f),
-                     (int)lroundf(a->busy[best] * 100.0f), best);
-            if (mine->ch == best) snprintf(b, sizeof b, "%d%% BUSY", (int)lroundf(a->busy[best] * 100.0f));
+            snprintf(b, sizeof b, "忙%d%%，换后%d%%", (int)lroundf(a->busy[mine->ch] * 100.0f), (int)lroundf(a->busy[best] * 100.0f));
+            if (mine->ch == best) snprintf(b, sizeof b, "忙 %d%%", (int)lroundf(a->busy[best] * 100.0f));
             line(cv, SUB2_Y, b, C_DIM);
         }
     }
     if (gfx_touches(cv, PL_HY - 3, PL_HY + 10)) {
-        const char *l = u->air_page == AIRP_BUSY ? (wide ? "WHO TALKS" : "TALKS") : u->air_page == AIRP_LIST ? "IN ALL" : wide ? "LOUDEST" : "LOUD";
-        const char *r = u->air_page == AIRP_BUSY ? "HEARD" : u->air_page == AIRP_LIST ? "" : "DBM";
+        const char *l = u->air_page == AIRP_BUSY ? (wide ? "谁在说话" : "谁在用") : u->air_page == AIRP_LIST ? "合计" : wide ? "信号最强" : "最强";
+        const char *r = u->air_page == AIRP_BUSY ? "占比" : u->air_page == AIRP_LIST ? "" : "dBm";
         hud_text(cv, TX, PL_HY, l, C_QUIET, 230);
         hud_text(cv, TX2 - hud_width(r), PL_HY, r, C_QUIET, 230);
-        gfx_hline(cv, TX, TX2, PL_HY + (HUD_BIG ? 9 : 7), C_QUIET, 110);
+        gfx_hline(cv, TX, TX2, PL_HY + (HUD_BIG ? 9 : 10), C_QUIET, 110);
     }
     if (u->air_page == AIRP_LIST) {
         totals(cv, a);
@@ -932,31 +931,31 @@ static void overview(ui_t *u, canvas_t *cv, const air_t *a)
 
 static void card(ui_t *u, canvas_t *cv, const air_t *a, const air_net_t *n)
 {
-    static const char *const P[3] = { "FIND", "NEXT", "X" };
-    char b[32];
+    static const char *const P[3] = { "寻找", "下个", "关闭" };
+    char b[64];
     const int wide = PANEL_WIDE, mine = n == air_mine(a), r = !wide ? 37 : GFX_H < 320 ? 45 : 62, cy = (wide ? 54 : 51) + r;
-    panel_title(u, cv, wide ? "WIFI" : "NETWORK", wide ? "NETWORK" : NULL);
+    panel_title(u, cv, wide ? "WiFi" : "网络", wide ? "网络" : NULL);
     if (gfx_touches(cv, BIG_Y - 2, SUB_Y + 12)) {
         font_text_clip(cv, &FONT_MEDIUM, TX, BIG_Y, net_name(n), mine ? C_HOME : C_FOCUS, 255, TX2 - TX);
-        const char *lock = n->sec == AIR_OPEN ? "OPEN, NO LOCK" : sec_name(n->sec);
-        if (wide) snprintf(b, sizeof b, "%s%s, WIFI %d", mine ? "YOURS, " : "", lock, n->gen);
-        else if (mine || n->sec == AIR_OPEN) snprintf(b, sizeof b, "%s%s", mine ? "YOURS, " : "", mine ? sec_name(n->sec) : lock);
-        else snprintf(b, sizeof b, "%s WIFI %d", lock, n->gen);
+        const char *lock = n->sec == AIR_OPEN ? "无密码" : sec_name(n->sec);
+        if (wide) snprintf(b, sizeof b, "%s%s，WiFi %d", mine ? "你的，" : "", lock, n->gen);
+        else if (mine || n->sec == AIR_OPEN) snprintf(b, sizeof b, "%s%s", mine ? "你的，" : "", mine ? sec_name(n->sec) : lock);
+        else snprintf(b, sizeof b, "%s WiFi %d", lock, n->gen);
         line(cv, SUB_Y, b, n->sec <= AIR_WPA ? C_LOW : C_DIM);
     }
     dial(u, cv, n, (float)(TX + TX2) * 0.5f, (float)cy, (float)r);
     int y = cy + r + (wide ? 8 : 6);
-    snprintf(b, sizeof b, n->side ? "%d, 40 MHZ" : "%d", n->ch);
-    y = panel_row(cv, y, "CH", b, C_PRIM);
+    snprintf(b, sizeof b, n->side ? "%d，40 MHz" : "%d", n->ch);
+    y = panel_row(cv, y, "信道", b, C_PRIM);
     far_text(u, b, sizeof b, u->air_find ? n->level : n->slow);
-    y = panel_row(cv, y, "FAR", b, C_PRIM);
+    y = panel_row(cv, y, "距离", b, C_PRIM);
     if (n->devices >= 0) {
-        snprintf(b, sizeof b, n->devices == 1 ? "%d DEVICE" : "%d DEVICES", n->devices);
-        y = panel_row(cv, y, "HAS", b, C_PRIM);
+        snprintf(b, sizeof b, n->devices == 1 ? "%d 台设备" : "%d 台设备", n->devices);
+        y = panel_row(cv, y, "连着", b, C_PRIM);
     }
     if (n->load > 0) {                                 // its own word for how busy its channel is
-        snprintf(b, sizeof b, "%d%% BUSY", (int)lroundf((float)n->load / 2.55f));
-        panel_row(cv, y, "AIR", b, C_PRIM);
+        snprintf(b, sizeof b, "忙 %d%%", (int)lroundf((float)n->load / 2.55f));
+        panel_row(cv, y, "空中", b, C_PRIM);
     }
     if (RADAR_EPAPER || !gfx_touches(cv, BTN_Y - 1, BTN_Y + BTN_H + 1)) return;
     for (int i = 0; i < 3; i++)
@@ -966,8 +965,8 @@ static void card(ui_t *u, canvas_t *cv, const air_t *a, const air_net_t *n)
 void air_page_draw(ui_t *u, canvas_t *cv)
 {
     if (!W || !u->air) {                               // its memory was not to be had just now: asked again each frame
-        panel_title(u, cv, "WIFI", NULL);
-        line(cv, SUB_Y, "WAITING FOR MEMORY", C_DIM);
+        panel_title(u, cv, "WiFi", NULL);
+        line(cv, SUB_Y, "正在腾出内存", C_DIM);
         return;
     }
     const air_t *a = u->air;
@@ -977,10 +976,10 @@ void air_page_draw(ui_t *u, canvas_t *cv)
     } else {
         const int ty = HUD_BIG ? 11 : 10;
         if (gfx_touches(cv, ty - 2, ty + 12)) {
-            static const char *const T[AIR_PAGES] = { "HOW BUSY, PERCENT", "2.4 GHZ, HOW LOUD", "ALL NETWORKS" };
+            static const char *const T[AIR_PAGES] = { "各信道有多忙（%）", "2.4 GHz 信号强度", "全部网络" };
             hud_text(cv, BX0 + 10, ty, T[u->air_page], C_QUIET, 235);
             if (u->air_page == AIRP_BUSY) {            // solid and pale, what they are
-                const char *p = HUD_BIG ? "ROUTERS SAY" : "ROUTERS", *s = "HEARD";
+                const char *p = HUD_BIG ? "路由器上报" : "上报", *s = "实测";
                 int x = BX1 - (HUD_BIG ? 14 : 10) - hud_width(p);
                 hud_text(cv, x, ty, p, C_DIM, 235);
                 gfx_fill(cv, x -= HUD_BIG ? 10 : 8, ty + (HUD_BIG ? 2 : 0), HUD_BIG ? 7 : 5, HUD_BIG ? 7 : 5, PAPER_OR(PA_HALF, gfx_mix(C_BG0, C_PRIM, 95)), 256);
@@ -1096,7 +1095,7 @@ void air_page_act(ui_t *u, int hit, int x, int y)
 #if RADAR_EPAPER
 /* paper (ui.c ui_key): the dial turns the pages, a press picks the loudest; on its card the dial goes up and down
  * the list, EXIT lets it go. no FIND: a picture every 5 s could not follow a step. 0: not its key */
-static const char *const AIR_PAGE_NAME[AIR_PAGES] = { "BUSY", "WAVES", "LIST" };
+static const char *const AIR_PAGE_NAME[AIR_PAGES] = { "忙闲", "信号", "列表" };
 
 int air_key(ui_t *u, int key)
 {
@@ -1130,7 +1129,7 @@ int air_key(ui_t *u, int key)
 const char *air_key_word(const ui_t *u, int key)
 {
     if (!W || !u->air) return NULL;
-    if (u->air_sel) return key == KEY_UP ? "BEFORE" : key == KEY_DOWN ? "NEXT" : NULL;
+    if (u->air_sel) return key == KEY_UP ? "BEFORE" : key == KEY_DOWN ? "下一个" : NULL;
     if (key == KEY_UP) return AIR_PAGE_NAME[(u->air_page + AIR_PAGES - 1) % AIR_PAGES];
     if (key == KEY_DOWN) return AIR_PAGE_NAME[(u->air_page + 1) % AIR_PAGES];
     return key == KEY_OK && u->air->nets ? "PICK" : NULL;

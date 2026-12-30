@@ -849,3 +849,4 @@ static const glyph_t GLYPHS[] = {
 };
 
 const font_t FONT_MEDIUM = { GLYPHS, 422, 14, 11, BITS };
+const font_t FONT_BIGZ = { GLYPHS, 422, 14, 11, BITS };

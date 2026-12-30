@@ -509,12 +509,12 @@ static box_t sq_box(const ui_t *u, int k)
 #if UI_DESK
     case 1: {                                          // their way home there, and the map's two buttons left of it
         const int bx = desk_map_left(u) < lx ? desk_map_left(u) : lx;
-        return (box_t){ bx - 4, 0, r - bx + 4, UNDER_TR + 18 };
+        return (box_t){ bx - 4, 0, r - bx + 4, UNDER_TR + 28 };
     }
 #else
     case 1:  return (box_t){ lx - 4, 0, r - lx + 4, UNDER_TR + 18 };
 #endif
-    case 2:  return (box_t){ 0, GFX_H - 24, 156, 24 };
+    case 2:  return (box_t){ 0, GFX_H - 31, 150, 31 };
     default: return (box_t){ r - 100, GFX_H - 36, 100, 36 };
     }
 }
@@ -530,14 +530,14 @@ static const char *plane_name(const plane_t *p) { return p->flight[0] ? p->fligh
 // what the top left corner calls home
 static inline const char *home_name(const ui_t *u)
 {
-    return u->net.demo ? "DEMO SKY" : mid_place(u)[0] ? mid_place(u) : SEA_AWAY(u) ? "SEA POINT" : "HOME";
+    return u->net.demo ? "演示天空" : mid_place(u)[0] ? mid_place(u) : SEA_AWAY(u) ? "海上定点" : "我的位置";
 }
 
 // the height legend in the height's unit. the colours stay at 10 000 and 25 000 ft, in metres 3 and 7.6 km
 static inline const char *const *height_legend(const ui_t *u)
 {
-    static const char *const FT[4] = { "GND", "<10K", "<25K", "HIGH" };
-    static const char *const M[4] = { "GND", "<3KM", "<7.6KM", "HIGH" };
+    static const char *const FT[4] = { "地面", "低空", "中空", "高空" };
+    static const char *const M[4] = { "地面", "低空", "中空", "高空" };
     return u->cfg.alt_unit == ALT_M ? M : FT;
 }
 
@@ -564,7 +564,7 @@ static int plane_lost(const ui_t *u, const plane_t *p);
  * the options for lost there (issue #14). LOST PLANES stays the radar's. cv NULL: only how wide it comes out */
 static int data_line(const ui_t *u, canvas_t *cv, int x, int y, const plane_t *p, const label_ink_t *ink)
 {
-    char t[12], s[16];
+    char t[24], s[32];
     fmt_label(u, p, t, sizeof t);
     if (cv) hud_text(cv, x, y, t, ink->dim, 230);
     int w = hud_width(t);
@@ -589,8 +589,8 @@ static int data_line(const ui_t *u, canvas_t *cv, int x, int y, const plane_t *p
         w += 4 + hud_width(s);
     }
     if (plane_lost(u, p)) {
-        if (cv) hud_text(cv, x + w + 4, y, "CST", C_LOW, 235);
-        w += 4 + hud_width("CST");
+        if (cv) hud_text(cv, x + w + 4, y, "失联", C_LOW, 235);
+        w += 4 + hud_width("失联");
     }
     return w;
 }
@@ -627,9 +627,9 @@ static int data_line(const ui_t *u, canvas_t *cv, int x, int y, const plane_t *p
 #define GEAR_Y(u) (GFX_H - 28 - GEAR_W)                /* over the three lines in that corner */
 #define NORTH_Y UNDER_TR
 #endif
-#define CLOCK_Y (NUDGE + (HUD_BIG ? 36 : 26))          /* under how the sky is: on the right it runs into the rim on the 2.8" */
+#define CLOCK_Y (NUDGE + (HUD_BIG ? 36 : 32))          /* under how the sky is: on the right it runs into the rim on the 2.8" */
 #define TITLE_F (HUD_BIG ? &FONT_MEDIUM : &FONT_SMALL) /* home's name in the top left corner */
-#define STATUS_Y (NUDGE + (HUD_BIG ? 24 : 18))         /* how the sky is, under it */
+#define STATUS_Y (NUDGE + (HUD_BIG ? 24 : 21))         /* how the sky is, under it */
 /* the right edge of what is round the radar: where the panel starts, or the screen's edge without it */
 static inline int scope_edge(const ui_t *u) { return panel_shown(u) ? PX : GFX_W; }
 #define GEAR_SHOWN(u) (!UI_DESK || (!SEA_ON(u) && (!panel_shown(u) || !(u)->sel)))   /* the desk boards: a plane's card has its own three buttons there; the ships have none */
@@ -757,7 +757,7 @@ int scope_boxes(const ui_t *u, box_t *used)
             used[nu++] = HUD_BIG ? (box_t){ x - 2, y - 4, 32, 12 } : (box_t){ x - 1, y - 1, 24, 8 };
         }
         const int cw = (HUD_BIG ? 130 : 92) + HUD_L - 9;   // the corner texts
-        used[nu++] = (box_t){ 0, 0, cw, u->opt.clock ? CLOCK_Y + HUD_ROW + 1 : NUDGE + (HUD_BIG ? 36 : 30) };
+        used[nu++] = (box_t){ 0, 0, cw, u->opt.clock ? CLOCK_Y + HUD_ROW + 1 : NUDGE + (HUD_BIG ? 36 : 33) };
         int nw = font_width(TITLE_F, home_name(u));    // the town's name, as far as corners() lets it run
         if (nw > view_cx(u) - 40) nw = view_cx(u) - 40;
         if (HUD_L + 1 + nw > cw) used[nu++] = (box_t){ 0, 0, HUD_L + 1 + nw, TITLE_Y + (HUD_BIG ? 16 : 11) };
@@ -768,7 +768,7 @@ int scope_boxes(const ui_t *u, box_t *used)
         if (panel_shown(u)) used[nu++] = (box_t){ PX - 82, 0, 82, 34 };
         else used[nu++] = (box_t){ look_x(u) - 8, 0, GFX_W - look_x(u) + 8, 34 };   // the look and the three dots
 #endif
-        used[nu++] = HUD_BIG ? (box_t){ 0, GFX_H - 36, 215, 36 } : (box_t){ 0, GFX_H - 24, 150 + HUD_L - 9, 24 };
+        used[nu++] = HUD_BIG ? (box_t){ 0, GFX_H - 36, 215, 36 } : (box_t){ 0, LEGEND_Y - 4 * HUD_ROW - 2, 40, GFX_H - LEGEND_Y + 4 * HUD_ROW + 2 };
         if (UI_DESK && !panel_shown(u)) used[nu++] = HUD_BIG ? (box_t){ edge - 100, GFX_H - 76, 100, 76 } : (box_t){ edge - 66, GFX_H - 52, 66, 52 };   // over the gear
         else used[nu++] = HUD_BIG ? (box_t){ edge - 100, GFX_H - 48, 100, 48 } : (box_t){ edge - 66, GFX_H - 31, 66, 31 };
         used[nu++] = (box_t){ view_cx(u) - 42, SCY + PR - 18, 84, 12 };
@@ -994,7 +994,7 @@ int scope_pick(const ui_t *u, int x, int y)
 // the compass letters and numbers, they turn with the map (its ticks and cross are in disc()). and the mark for the top
 static void compass(ui_t *u, canvas_t *cv)
 {
-    char buf[8];
+    char buf[16];
     if (!gfx_touches(cv, SCY - SR - 10, SCY + SR)) return;
     const int cx = view_cx(u);
     for (int d = 0; d < 360 && !LAYER_BG; d += 30) {   // where they stand comes from the tick lines (scope_frame)
@@ -1002,7 +1002,7 @@ static void compass(ui_t *u, canvas_t *cv)
         int lx = cx + ((RL * s_ts[k] + 8192) >> 14), ly = SCY - ((RL * s_tc[k] + 8192) >> 14);
         if (!gfx_touches(cv, ly - 14, ly + 8)) continue;   // not in this strip: no letters looked up for nothing
         if (d % 90 == 0) {                             // the smooth font: the pixel one doubled reads N as an arch
-            const char *L = d == 0 ? "N" : d == 90 ? "E" : d == 180 ? "S" : "W";
+            const char *L = d == 0 ? "北" : d == 90 ? "东" : d == 180 ? "南" : "西";
             const font_t *f = d == 0 || HUD_BIG ? &FONT_MEDIUM : &FONT_SMALL;
             font_text(cv, f, lx - font_width(f, L) / 2, ly - FONT_ASCENT(f) + (d == 0 ? 5 : 4), L, d == 0 ? C_FOCUS : C_PRIM, 255);
         } else if (u->cfg.look == LOOK_RADAR) {        // the maps have their grid instead
@@ -1021,7 +1021,7 @@ int card_a(const ui_t *u, int clear) { return u->opt.cards ? clear : 255; }
 
 static void ring_numbers(ui_t *u, canvas_t *cv)
 {
-    char buf[12];
+    char buf[24];
     float range = u->cfg.range;
     const int on_map = ground(u) != NULL, classic = u->cfg.look == LOOK_CLASSIC;
     for (int k = u->cfg.look == LOOK_RADAR ? 1 : 4; k <= 4; k++) {   // the maps: only the ring, the grid tells the rest
@@ -1138,7 +1138,8 @@ static int grid_step(const ui_t *u)
     const int nsteps = (int)(sizeof STEP / sizeof STEP[0]);
     const float k = k_px(u), cl = cosf(mid_lat(u) * D2R);
     for (int i = 0; i < nsteps; i++)
-        if (STEP[i] / 60.0f * 111.32f * cl * k >= PR * 0.42f) return STEP[i];
+        if (STEP[i] / 60.0f * 111.32f * cl * k >= PR * (fabsf(mid_lon(u)) >= 100.0f ? 0.56f : 0.42f)) return STEP[i];   // 139E is a letter wider
+
     return STEP[nsteps - 1];
 }
 
@@ -1348,7 +1349,7 @@ static void sq_scale(ui_t *u, canvas_t *cv, int right, int y)
     for (int i = 0; i < (int)(sizeof NICE_LEN / sizeof NICE_LEN[0]); i++)
         if (NICE_LEN[i] * px_unit <= 70.0f) len = NICE_LEN[i];
     int w = (int)lroundf(len * px_unit), x = right - w;
-    char d[16];
+    char d[24];
     snprintf(d, sizeof d, len < 1.0f ? "%.1f %s" : "%.0f %s", (double)len, unit_name(u->cfg.dist_unit));
     micro_text(cv, x - 4 - micro_width(d, 1), y - 2, d, classic ? CL_INK : C_PRIM, 240, 1);
     gfx_hline(cv, x, right, y, ink, 240);
@@ -1409,10 +1410,10 @@ void drawer_tab(ui_t *u, canvas_t *cv)
 
 static void sq_chrome(ui_t *u, canvas_t *cv)
 {
-    char buf[48];
+    char buf[96];
     const int right = view_right(u), classic = u->cfg.look == LOOK_CLASSIC;
     const uint32_t ink = sq_ink(u), dim = sq_dim(u);
-    if (gfx_touches(cv, 0, 44)) {
+    if (gfx_touches(cv, 0, 58)) {
         int bad;
         // top left: where home is, and how the sky is
         const char *where = home_name(u);
@@ -1425,21 +1426,21 @@ static void sq_chrome(ui_t *u, canvas_t *cv)
         int w = font_width(&FONT_SMALL, where), ws = micro_width(buf, 1);
         w = (w > ws ? w : ws) + 12;
         if (w > tl.w - 4) w = tl.w - 4;
-        sq_card(u, cv, 2, 2, w, 24);
+        sq_card(u, cv, 2, 2, w, 26);
         font_text_clip(cv, &FONT_SMALL, 7, 4, where, ink, 255, w - 8);
-        micro_text(cv, 7, 17, buf, bad ? (classic ? CL_ALARM : C_ALARM) : dim, 230, 1);
+        micro_text(cv, 7, 18, buf, bad ? (classic ? CL_ALARM : C_ALARM) : dim, 230, 1);
         // top right: the look, the three dots, and under them north and how to zoom. the desk boards: their way
         // home in the corner (ui_desk.c desk_tab), north under it
         if (!UI_DESK) {
             look_button(u, cv, LOOK_NAME[u->cfg.look < LOOKS ? u->cfg.look : 0], classic);
             panel_dots(u, cv, right - 6 - DOTS_W, LOOK_Y, DOTS_W);
         }
-        int nx = right - 9 - micro_width("NORTH UP", 1) - 9;
-        sq_card(u, cv, nx - 4, UNDER_TR, right - 9 - nx + 6, RADAR_HAS_TOUCH ? 16 : 9);
+        int nx = right - 9 - micro_width("北朝上", 1) - 9;
+        sq_card(u, cv, nx - 4, UNDER_TR, right - 9 - nx + 6, RADAR_HAS_TOUCH ? 24 : 12);
         float ty = UNDER_TR + 7.0f;
         gfx_tri(cv, nx + 0.5f, ty, nx + 6.5f, ty, nx + 3.5f, ty - 6.0f, ink, 240);
-        micro_text(cv, nx + 9, UNDER_TR + 2, "NORTH UP", ink, 235, 1);
-        if (RADAR_HAS_TOUCH) micro_text(cv, right - 9 - micro_width("DRAG: ZOOM", 1), UNDER_TR + 9, "DRAG: ZOOM", dim, 220, 1);
+        micro_text(cv, nx + 9, UNDER_TR + 2, "北朝上", ink, 235, 1);
+        if (RADAR_HAS_TOUCH) micro_text(cv, right - 9 - micro_width("拖动缩放", 1), UNDER_TR + 13, "拖动缩放", dim, 220, 1);
     }
     if (gfx_touches(cv, GFX_H - 40, GFX_H)) {
         // bottom left: the height legend, the ships' kinds. on paper each dot has a dark edge: the light colours vanish otherwise
@@ -1450,14 +1451,14 @@ static void sq_chrome(ui_t *u, canvas_t *cv)
 #endif
         const uint32_t C[4] = { C_DIM, C_LOW, C_PRIM, C_FOCUS };
         int x = 9;
-        sq_card(u, cv, 2, GFX_H - 21, sq_box(u, 2).w - 4, 19);
+        sq_card(u, cv, 2, GFX_H - 28, sq_box(u, 2).w - 4, 26);
         for (int i = 0; i < 4; i++) {
-            if (classic) gfx_disc(cv, (float)x + 2, GFX_H - 7.5f, 3.2f, INK, 200);
-            gfx_disc(cv, (float)x + 2, GFX_H - 7.5f, 2.2f, C[i], 255);
-            micro_text(cv, x + 7, GFX_H - 10, L[i], dim, 220, 1);
+            if (classic) gfx_disc(cv, (float)x + 2, GFX_H - 8.5f, 3.2f, INK, 200);
+            gfx_disc(cv, (float)x + 2, GFX_H - 8.5f, 2.2f, C[i], 255);
+            micro_text(cv, x + 7, GFX_H - 11, L[i], dim, 220, 1);
             x += 9 + micro_width(L[i], 1) + 4;
         }
-        micro_text(cv, 9, GFX_H - 17, SEA_ON(u) ? "SHIPS" : "HEIGHT", classic ? CL_INK : C_QUIET, 220, 1);
+        micro_text(cv, 9, GFX_H - 24, SEA_ON(u) ? "船舶" : "高度", classic ? CL_INK : C_QUIET, 220, 1);
         // bottom right: the scale, and whose map it is (its licence asks for that)
         const char *osm = "\xC2\xA9 OpenStreetMap";
         const box_t br = sq_box(u, 3);
@@ -1628,7 +1629,7 @@ static void gesture(ui_t *u, canvas_t *cv)
         float r = sqrtf(dx * dx + dy * dy);
         if (r > PR) r = PR;
         gfx_ring(cv, cx, SCY, r, 1.3f, C_FOCUS, 170);
-        char d[16];
+        char d[24];
         fmt_dist(u, range_km(&u->cfg) * r / PR, d, sizeof d);
         int w = hud_width(d);
         int x = u->t_x - w / 2, y = u->t_y - 26;
@@ -1657,12 +1658,12 @@ static int clock_text(const ui_t *u, char *buf, int sz)
 // where the planes come from and how fresh they are, or what is wrong. bad: say it in the alarm colour
 void sky_status(const ui_t *u, char *buf, int sz, int *bad)
 {
-    if (u->net.demo) snprintf(buf, (size_t)sz, u->net.configured ? "NO WIFI" : "NO SETUP YET");
-    else if (!u->net.wifi) snprintf(buf, (size_t)sz, u->snap.status == SKY_CONNECTING ? "CONNECTING" : "NO WIFI");
+    if (u->net.demo) snprintf(buf, (size_t)sz, u->net.configured ? "没有 WiFi" : "还没设置");
+    else if (!u->net.wifi) snprintf(buf, (size_t)sz, u->snap.status == SKY_CONNECTING ? "连接中" : "没有 WiFi");
     else if (u->snap.status == SKY_OK) {
         uint32_t age = (u->now - u->snap.updated) / 1000u;
-        snprintf(buf, (size_t)sz, "%s %uS", u->net.server, (unsigned)age);
-    } else snprintf(buf, (size_t)sz, "%s", u->snap.note[0] ? u->snap.note : "WAITING");
+        snprintf(buf, (size_t)sz, "%s %u秒", u->net.server, (unsigned)age);
+    } else snprintf(buf, (size_t)sz, "%s", u->snap.note[0] ? u->snap.note : "等待数据");
     *bad = !u->net.demo && u->snap.status != SKY_CONNECTING && (!u->net.wifi || u->snap.status > SKY_OK);
 }
 
@@ -1670,9 +1671,9 @@ void sky_status(const ui_t *u, char *buf, int sz, int *bad)
 
 static void demo_why(const ui_t *u, char *buf, int sz)
 {
-    if (!u->net.configured) snprintf(buf, (size_t)sz, "NO WIFI SET UP");
-    else if (u->net.why == WHY_PASSWORD) snprintf(buf, (size_t)sz, "%s: WRONG PASSWORD?", u->net.ssid);
-    else snprintf(buf, (size_t)sz, "CAN'T SEE WIFI %s", u->net.ssid);
+    if (!u->net.configured) snprintf(buf, (size_t)sz, "还没有设置 WiFi");
+    else if (u->net.why == WHY_PASSWORD) snprintf(buf, (size_t)sz, "%s：密码错了？", u->net.ssid);
+    else snprintf(buf, (size_t)sz, "搜不到 WiFi %s", u->net.ssid);
 }
 
 // a network that is set but not there is a fault; none set yet is only news
@@ -1713,20 +1714,20 @@ static void demo_card(ui_t *u, canvas_t *cv)
     const demo_box_t d = demo_box(u);
     if (!gfx_touches(cv, d.y, d.y + d.h)) return;
     const int classic = u->cfg.look == LOOK_CLASSIC, cx = view_cx(u);
-    char why[64];
+    char why[96];
     demo_why(u, why, sizeof why);
     if (classic) paper_card(cv, d.x, d.y, d.w, d.h);
     else chamfer_box(cv, d.x, d.y, d.w, d.h, C_BG0, 215, C_FOCUS, 200);
-    micro_text(cv, cx - micro_width("DEMO", d.sc) / 2, d.y + 5, "DEMO", classic ? CL_INK : C_FOCUS, 255, d.sc);
+    micro_text(cv, cx - micro_width("演示", d.sc) / 2, d.y + 5, "演示", classic ? CL_INK : C_FOCUS, 255, d.sc);
     int ww = font_width(&FONT_SMALL, why);
     if (ww > d.w - 12) ww = d.w - 12;
     font_text_clip(cv, &FONT_SMALL, cx - ww / 2, d.y + 10 + 5 * d.sc, why, demo_why_col(u), 245, d.w - 12);
 #if UI_WIFI_PAGE
     const int pressed = ui_pressing(u) && u->t_hit == HIT_WIFI;
-    if (classic) map_button(cv, d.bx, d.by, d.bw, d.bh, "SET UP WIFI", pressed ? 2 : 0);
-    else button(cv, d.bx, d.by, d.bw, d.bh, "SET UP WIFI", pressed ? 2 : 1);
+    if (classic) map_button(cv, d.bx, d.by, d.bw, d.bh, "设置 WiFi", pressed ? 2 : 0);
+    else button(cv, d.bx, d.by, d.bw, d.bh, "设置 WiFi", pressed ? 2 : 1);
 #else
-    const char *s = "SEND WIFI FROM THE SITE";
+    const char *s = "从网站发送 WiFi";
     micro_text(cv, cx - micro_width(s, 1) / 2, d.by + 1, s, classic ? CL_INK : C_PRIM, 235, 1);
 #endif
 }
@@ -1774,8 +1775,8 @@ static inline int rim_left(const ui_t *u, int y0, int y1) { (void)u; (void)y0; (
 static inline int rim_right(const ui_t *u, int y0, int y1) { (void)u; (void)y0; (void)y1; return 0; }
 #endif
 
-#define HUD_TOP(y) ((y) - (HUD_BIG ? 3 : 0))          /* a row of hud_text at y: its top and bottom */
-#define HUD_BOT(y) ((y) + (HUD_BIG ? 8 : 5))
+#define HUD_TOP(y) ((y) - (HUD_BIG ? 3 : 1))          /* a row of hud_text at y: its top and bottom */
+#define HUD_BOT(y) ((y) + (HUD_BIG ? 8 : 7))
 
 /* a corner's words between x0 and x1, against x1 if right: in the HUD's letters where they fit, in the pixel font
  * where only it fits, else not at all: never over the rim. 1: they went */
@@ -1791,7 +1792,7 @@ static int corner_text(canvas_t *cv, int x0, int x1, int y, const char *s, uint3
 
 static void corners(ui_t *u, canvas_t *cv)
 {
-    char buf[48];
+    char buf[96];
     const int cx = view_cx(u), panel = panel_shown(u);
     const int right = view_right(u) - 4;               // the brackets: off the panel, or as far in as on the left
     bracket(cv, 3, 3, 1, 1);
@@ -1814,14 +1815,14 @@ static void corners(ui_t *u, canvas_t *cv)
         sky_status(u, buf, sizeof buf, &bad);
         const int sx1 = rim_left(u, HUD_TOP(STATUS_Y), HUD_BOT(STATUS_Y));
         const char *last = strrchr(buf, ' ');          // too long for its corner: its last word, the sky's age
-        if (bad && !strncmp(buf, "OPEN WATERS ", 12)) last = buf + 11;   // the ships' NO ANSWER whole
+        if (bad && !strncmp(buf, "OpenWaters ", 11)) last = buf + 10;   // the ships' NO ANSWER whole
         if (!corner_text(cv, HUD_L, sx1, STATUS_Y, buf, bad ? C_ALARM : C_DIM, 230, 0) && last)
             corner_text(cv, HUD_L, sx1, STATUS_Y, last + 1, bad ? C_ALARM : C_DIM, 230, 0);
         // the look: a tap on its right half goes to the next one, on its left half to the one before. the desk
         // boards have none: the desk's tiles are the looks
         if (!UI_DESK) look_button(u, cv, LOOK_NAME[u->cfg.look < LOOKS ? u->cfg.look : 0], 0);
-        const char *up = u->cfg.up ? buf : "NORTH UP";
-        if (u->cfg.up) snprintf(buf, sizeof buf, "UP %03d*", u->cfg.up);
+        const char *up = u->cfg.up ? buf : "北朝上";
+        if (u->cfg.up) snprintf(buf, sizeof buf, "朝上 %03d\xC2\xB0", u->cfg.up);
         const int uy = NORTH_Y;
         corner_text(cv, rim_right(u, HUD_TOP(uy), HUD_BOT(uy)), HUD_R(u), uy, up, u->cfg.up ? C_FOCUS : C_QUIET, 235, 1);
     }
@@ -1830,40 +1831,37 @@ static void corners(ui_t *u, canvas_t *cv)
 #if RADAR_HAS_TOUCH
     if (GEAR_SHOWN(u) && (!UI_DESK || !panel)) gear_button(u, cv);   // the desk boards with the panel out: in its row of buttons
 #endif
-    if (gfx_touches(cv, GFX_H - (!UI_DESK ? 31 : HUD_BIG ? 76 : 52), GFX_H)) {   // the height legend, and how the fingers work the scope
+    if (gfx_touches(cv, GFX_H - (!UI_DESK ? 31 : 76), GFX_H)) {   // the height legend, and how the fingers work the scope
 #if UI_DESK
         const char *const *L = u->sea_on ? sea_legend() : height_legend(u);   // the ships: what kind, by colour
 #else
         const char *const *L = height_legend(u);
 #endif
-        const char *cap = SEA_ON(u) ? "TYPE" : "HEIGHT";
+        const char *cap = SEA_ON(u) ? "类型" : "高度";
         const uint32_t C[4] = { C_DIM, C_LOW, C_PRIM, C_FOCUS };
         const int y0 = LEGEND_Y;                       // the lowest line; the others HUD_ROW over it
-        int x = HUD_L, end = 0;
-        for (int i = 0; i < 4; i++) {
-            end = x + (HUD_BIG ? 9 : 7) + hud_width(L[i]);   // where the last one's word ends
-            x += (HUD_BIG ? 15 : 9) + hud_width(L[i]) + (HUD_BIG ? 6 : 4);
+        int fits = 1;
+        for (int i = 0; i < 5; i++) {                  // one under another, or not at all: beside the panel its rows say it
+            const char *w = i < 4 ? L[i] : cap;
+            const int y = y0 - i * HUD_ROW;
+            fits &= HUD_L + (i < 4 ? 7 : 0) + hud_width(w) <= rim_left(u, HUD_TOP(y), HUD_BOT(y));
         }
-        const int hy = y0 - HUD_ROW;                   // the legend whole or not at all: beside the panel its rows say it
-        if (end <= rim_left(u, HUD_TOP(y0), HUD_BOT(y0)) && HUD_L + hud_width(cap) <= rim_left(u, HUD_TOP(hy), HUD_BOT(hy))) {
-            x = HUD_L;
-            for (int i = 0; i < 4; i++) {
-                gfx_disc(cv, (float)x + 2, y0 + 2.5f, HUD_BIG ? 2.8f : 2.2f, C[i], 255);
-                hud_text(cv, x + (HUD_BIG ? 9 : 7), y0, L[i], C_DIM, 220);
-                x += (HUD_BIG ? 15 : 9) + hud_width(L[i]) + (HUD_BIG ? 6 : 4);
-            }
-            hud_text(cv, HUD_L, hy, cap, C_QUIET, 220);
+        for (int i = 0; i < 4 && fits; i++) {
+            const int y = y0 - i * HUD_ROW;
+            gfx_disc(cv, (float)HUD_L + 2, y + 2.5f, 2.2f, C[i], 255);
+            hud_text(cv, HUD_L + 7, y, L[i], C_DIM, 220);
         }
-        char d[16];
+        if (fits) hud_text(cv, HUD_L, y0 - 4 * HUD_ROW, cap, C_QUIET, 220);
+        char d[24];
         fmt_dist(u, range_km(&u->cfg), d, sizeof d);
         const int yr = UI_DESK && !panel && GEAR_SHOWN(u) ? GEAR_Y(u) - (HUD_BIG ? 16 : 11) : y0;   // the range: over the gear in its corner, or the lowest line
         corner_text(cv, rim_right(u, HUD_TOP(yr), HUD_BOT(yr)), HUD_R(u), yr, d, C_PRIM, 240, 1);
         if (RADAR_HAS_TOUCH) {                         // how the fingers work it: both lines in their corner or neither
             const int y1 = yr - HUD_ROW, y2 = yr - 2 * HUD_ROW;
             const int x1 = rim_right(u, HUD_TOP(y1), HUD_BOT(y1)), x2 = rim_right(u, HUD_TOP(y2), HUD_BOT(y2));
-            if (HUD_R(u) - hud_width("DRAG: ZOOM") >= x1 && HUD_R(u) - hud_width("RIM: TURN") >= x2) {
-                hud_text(cv, HUD_R(u) - hud_width("DRAG: ZOOM"), y1, "DRAG: ZOOM", C_QUIET, 200);
-                hud_text(cv, HUD_R(u) - hud_width("RIM: TURN"), y2, "RIM: TURN", C_QUIET, 200);
+            if (HUD_R(u) - hud_width("拖动缩放") >= x1 && HUD_R(u) - hud_width("拨圈旋转") >= x2) {
+                hud_text(cv, HUD_R(u) - hud_width("拖动缩放"), y1, "拖动缩放", C_QUIET, 200);
+                hud_text(cv, HUD_R(u) - hud_width("拨圈旋转"), y2, "拨圈旋转", C_QUIET, 200);
             }
         }
     }
@@ -1944,7 +1942,7 @@ void list_set_buttons(ui_t *u, canvas_t *cv)
     if (!gfx_touches(cv, BTN_Y - 1, BTN_Y + BTN_H + 1)) return;
     const int gear = u->view == VIEW_MAIN && !square_look(u) && u->cfg.look != LOOK_WEATHER;
     const int x = TX - 3, x1 = gear ? GEAR_X(u) - 3 : TX - 3 + 2 * BTN2_W + 3;
-    button(cv, x, BTN_Y, x1 - x, BTN_H, "LIST", ui_pressing(u) && u->t_hit == HIT_BTN + 1 ? 2 : 0);
+    button(cv, x, BTN_Y, x1 - x, BTN_H, "列表", ui_pressing(u) && u->t_hit == HIT_BTN + 1 ? 2 : 0);
 #if RADAR_HAS_TOUCH
     if (gear) gear_button(u, cv);
 #endif
@@ -1955,8 +1953,8 @@ void list_set_buttons(ui_t *u, canvas_t *cv)
  * is drawn only in the strips it is in: the 3.5" draws 40 a frame */
 static void panel_overview(ui_t *u, canvas_t *cv)
 {
-    char buf[24];
-    char d[16];
+    char buf[48];
+    char d[24];
     const int wide = PANEL_WIDE;
     if (!ui_update(u) || square_look(u)) panel_title(u, cv, RADAR_NAME, 0);   // a newer version: over the radar the note is the title (main_draw)
     if (gfx_touches(cv, 19, 47)) {                     // how many, in what range
@@ -1966,18 +1964,18 @@ static void panel_overview(ui_t *u, canvas_t *cv)
         font_text(cv, &FONT_LARGE, TX - 1, 19, buf, C_FOCUS, 255);
         int w = font_width(&FONT_LARGE, buf);
         fmt_dist(u, range_km(&u->cfg), d, sizeof d);
-        snprintf(buf, sizeof buf, "IN %s", d);
+        snprintf(buf, sizeof buf, "%s内", d);
         if (wide) {
-            font_text(cv, &FONT_SMALL, TX + w + 6, 21, "AIRCRAFT", C_PRIM, 245);
+            font_text(cv, &FONT_SMALL, TX + w + 6, 21, "架飞机", C_PRIM, 245);
             font_text(cv, &FONT_SMALL, TX + w + 6, 33, buf, C_DIM, 240);
         } else {
-            const int wy = UI_DESK ? 27 : 22;          // the desk's way home is over the panel's corner: under it, down the digits
-            micro_text(cv, TX + w + 4, wy, "AIRCRAFT", C_PRIM, 240, 1);
-            micro_text(cv, TX + w + 4, wy + 8, buf, C_DIM, 230, 1);
+            const int wy = UI_DESK ? 26 : 22;          // the desk's way home is over the panel's corner: under it, down the digits
+            micro_text(cv, TX + w + 4, wy, "架飞机", C_PRIM, 240, 1);
+            micro_text(cv, TX + w + 4, wy + 10, buf, C_DIM, 230, 1);
         }
     }
     // the town is in the corner: its country and the point here
-    const int cy = wide ? 48 : UI_DESK ? 41 : 38, py = wide ? 64 : UI_DESK ? 52 : 50;
+    const int cy = wide ? 48 : UI_DESK ? 47 : 38, py = wide ? 64 : UI_DESK ? 60 : 50;
     if (u->cfg.country[0] && gfx_touches(cv, cy, cy + (wide ? 14 : 10)))
         font_text_clip(cv, wide ? &FONT_MEDIUM : &FONT_SMALL, TX, cy, u->cfg.country, C_DIM, 235, TX2 - TX);
     if (gfx_touches(cv, py, py + (wide ? 10 : 6))) {
@@ -1985,16 +1983,16 @@ static void panel_overview(ui_t *u, canvas_t *cv)
         if (wide) font_text(cv, &FONT_SMALL, TX, py, buf, C_QUIET, 240);
         else micro_text(cv, TX, py, buf, C_QUIET, 230, 1);
     }
-    const int hy = wide ? 79 : 60;                     // NEAREST, and on a wide panel what each column is
+    const int hy = wide ? 79 : 69;                     // NEAREST, and on a wide panel what each column is
     if (gfx_touches(cv, hy - 3, hy + 9)) {
-        hud_text(cv, TX, hy, "NEAREST", C_QUIET, 230);
+        hud_text(cv, TX, hy, "最近的", C_QUIET, 230);
         if (wide) {
             const char *du = unit_name(u->cfg.dist_unit);
-            if (NEAR_TYPE) hud_text(cv, NEAR_TYPE_X, hy, "TYPE", C_QUIET, 230);
-            hud_text(cv, NEAR_ALT_R - hud_width("HEIGHT"), hy, "HEIGHT", C_QUIET, 230);
+            if (NEAR_TYPE) hud_text(cv, NEAR_TYPE_X, hy, "机型", C_QUIET, 230);
+            hud_text(cv, NEAR_ALT_R - hud_width("高度"), hy, "高度", C_QUIET, 230);
             hud_text(cv, NEAR_DIST_R - hud_width(du), hy, du, C_QUIET, 230);
         }
-        gfx_hline(cv, TX, TX2, hy + (HUD_BIG ? 9 : 7), C_QUIET, 110);
+        gfx_hline(cv, TX, TX2, hy + (HUD_BIG ? 9 : 10), C_QUIET, 110);
     }
     const int name_w = !wide ? 44 : (NEAR_TYPE ? NEAR_TYPE_X : NEAR_ALT_R - 34) - 6 - (TX + 10);
     const int ny = (NEAR_H - 14) / 2;                  // a wide row: the name in it, the small letters on its line
@@ -2021,14 +2019,14 @@ static void panel_overview(ui_t *u, canvas_t *cv)
         font_text(cv, &FONT_SMALL, NEAR_DIST_R - font_width(&FONT_SMALL, d), y + ny + 3, d, C_DIM, 240);
     }
     if (!u->n_order && gfx_touches(cv, NEAR_Y0 + 4, NEAR_Y0 + 14)) {
-        const char *s = u->snap.status == SKY_OK ? "SKY IS EMPTY" : "WAITING";
+        const char *s = u->snap.status == SKY_OK ? "附近没有飞机" : "等待数据";
         if (wide) font_text(cv, &FONT_SMALL, TX, NEAR_Y0 + 4, s, C_DIM, 240);
         else micro_text(cv, TX, NEAR_Y0 + 4, s, C_DIM, 230, 1);
     }
 #if UI_DESK
     list_set_buttons(u, cv);                           // the colours are SET's and the desk owl's
 #else
-    buttons(u, cv, "HUE", "LIST", "SET", -1);
+    buttons(u, cv, "配色", "列表", "设置", -1);
 #endif
 }
 
@@ -2038,9 +2036,9 @@ int panel_row(canvas_t *cv, int y, const char *key, const char *value, uint32_t 
     if (y + PROW_H > BTN_Y) return y;
     if (gfx_touches(cv, y, y + PROW_H)) {
         if (PANEL_WIDE) font_text(cv, &FONT_SMALL, TX, y + 3, key, C_DIM, 235);
-        else micro_text(cv, TX, y + 3, key, C_DIM, 235, 1);
-        font_text_clip(cv, PANEL_WIDE ? &FONT_MEDIUM : &FONT_SMALL, TX + PROW_KEY,
-                       y, value, c, 250, TX2 - TX - PROW_KEY);
+        else micro_text(cv, TX + 1, y + 3, key, C_DIM, 235, 1);
+        const font_t *f = PANEL_WIDE ? &FONT_MEDIUM : font_width(&FONT_SMALL, value) > TX2 - TX - PROW_KEY ? &FONT_TINYZ : &FONT_SMALL;
+        font_text_clip(cv, f, TX + PROW_KEY, y + (f == &FONT_TINYZ), value, c, 250, TX2 - TX - PROW_KEY + 1);
     }
     return y + PROW_H;
 }
@@ -2060,19 +2058,19 @@ void fit_words(const font_t *f, const char *s, int w, char *out, int sz)
 
 static void panel_plane(ui_t *u, canvas_t *cv, const plane_t *p)
 {
-    char buf[40], b2[16];
+    char buf[80], b2[32];
     const int metres = u->cfg.alt_unit == ALT_M, wide = PANEL_WIDE, route = p->orig[0] || p->dest[0];
     const int dots = title_end(u) < TX2;               // the radar's three dots are in the panel's corner
     const char *airline = airline_name(p->flight);     // DLH4AB: LUFTHANSA, a line of its own under the type
     uint32_t col = alt_colour(u, p);
     if (!wide && dots) panel_title(u, cv, kind_name(p->kind), NULL);   // the 2.8": what kind it is, the same on every plane
-    else panel_title(u, cv, "TRACKING", kind_name(p->kind));
+    else panel_title(u, cv, "跟踪中", kind_name(p->kind));
     // the height's caption, under the callsign, the type, the airline and the route
     int y = (wide ? 52 : 46) + (airline ? (wide ? 13 : 11) : 0) + (route ? 14 : 0);
     const int vy = y + (wide ? 12 : 9);                // the height's top
     if (gfx_touches(cv, 19, vy + 26)) {                // all above the rows, in the strips it is in
         // the large font is digits only. on the 2.8" the callsign goes under the dots
-        font_text_clip(cv, &FONT_MEDIUM, TX, !wide && dots ? 21 : 19, p->flight[0] ? p->flight : "NO CALLSIGN", C_FOCUS, 255, PW - 10);
+        font_text_clip(cv, &FONT_MEDIUM, TX, !wide && dots ? 21 : 19, p->flight[0] ? p->flight : "无呼号", C_FOCUS, 255, PW - 10);
         snprintf(buf, sizeof buf, "%s %s", p->type[0] ? p->type : "----", p->reg);
         font_text_clip(cv, wide ? &FONT_MEDIUM : &FONT_SMALL, TX, wide ? 36 : 34, buf, C_DIM, 235, PW - 10);
         if (airline) {
@@ -2084,11 +2082,11 @@ static void panel_plane(ui_t *u, canvas_t *cv, const plane_t *p)
             micro_text(cv, TX, y - 13, buf, C_PRIM, 240, 2);
         }
         // the height, big. on a wide panel its caption in letters you can read too
-        const char *cap = metres ? "ALTITUDE, M" : "ALTITUDE, FT";
+        const char *cap = metres ? "高度（米）" : "高度（英尺）";
         if (wide) font_text(cv, &FONT_SMALL, TX, y + 1, cap, C_QUIET, 240);
         else micro_text(cv, TX, y + 2, cap, C_QUIET, 230, 1);
         if (p->ground || !p->has_alt) {
-            micro_text(cv, TX, vy + 3, p->ground ? "ON GROUND" : "NO DATA", col, 245, 2);
+            micro_text(cv, TX, vy + 3, p->ground ? "在地面" : "无数据", col, 245, 2);
         } else {
             snprintf(buf, sizeof buf, "%d", metres ? (int)lroundf(p->alt * 0.3048f) : (int)p->alt);
             font_text(cv, &FONT_LARGE, TX - 1, vy, buf, col, 255);
@@ -2097,48 +2095,50 @@ static void panel_plane(ui_t *u, canvas_t *cv, const plane_t *p)
     y += wide ? 42 : 38;
     // and what is known of it, most wanted first
     if (p->squawk == 7500 || p->squawk == 7600 || p->squawk == 7700) {
-        static const char *const W[3] = { "HIJACK", "RADIO LOST", "EMERGENCY" };
+        static const char *const W[3] = { "劫机", "通讯中断", "紧急状况" };
         snprintf(b2, sizeof b2, "%04u", (unsigned)p->squawk);
         y = panel_row(cv, y, b2, W[p->squawk == 7500 ? 0 : p->squawk == 7600 ? 1 : 2], C_ALARM);
     }
     if (!p->ground) {
         int vr = metres ? (int)lroundf(p->vrate * 0.3048f) : p->vrate;
-        if (abs(p->vrate) >= 200) snprintf(buf, sizeof buf, "%+d %s", vr, metres ? "M/M" : "FPM");
-        else snprintf(buf, sizeof buf, "LEVEL");
-        y = panel_row(cv, y, "V/S", buf, col);
+        if (abs(p->vrate) >= 200) snprintf(buf, sizeof buf, "%+d %s", vr, metres ? "米/分" : "英尺/分");
+        else snprintf(buf, sizeof buf, "平飞");
+        y = panel_row(cv, y, "升降", buf, col);
     }
     if (p->sel_fl || p->sel_hdg) {                     // what the crew set on the autopilot
         b2[0] = 0;
         if (p->sel_fl) fmt_height(u, p->sel_fl * 100, b2, sizeof b2);
         if (p->sel_hdg) snprintf(buf, sizeof buf, "%s%s%03u\xC2\xB0", b2, b2[0] ? " " : "", (unsigned)p->sel_hdg);
         else snprintf(buf, sizeof buf, "%s", b2);
-        y = panel_row(cv, y, "A/P", buf, C_PRIM);
+        if (!wide && b2[0] && font_width(&FONT_TINYZ, buf) > TX2 - TX - PROW_KEY) snprintf(buf, sizeof buf, "%s", b2);
+        y = panel_row(cv, y, "设定", buf, C_PRIM);
     }
     if (p->has_spd) {
-        snprintf(buf, sizeof buf, "%d KT", (int)lroundf(p->gs));
-        y = panel_row(cv, y, "GS", buf, C_PRIM);
+        snprintf(buf, sizeof buf, "%d 节", (int)lroundf(p->gs));
+        y = panel_row(cv, y, "地速", buf, C_PRIM);
         snprintf(buf, sizeof buf, "%03d\xC2\xB0", (int)lroundf(p->track) % 360);
-        y = panel_row(cv, y, "TRK", buf, C_PRIM);
+        y = panel_row(cv, y, "航向", buf, C_PRIM);
     }
     if (p->ias || p->mach) {
         b2[0] = 0;
         if (p->ias) snprintf(b2, sizeof b2, "%u ", (unsigned)p->ias);
         if (p->mach) snprintf(buf, sizeof buf, "%sM.%02u", b2, (unsigned)(p->mach + 5) / 10u);
-        else snprintf(buf, sizeof buf, "%sKT", b2);
-        y = panel_row(cv, y, "IAS", buf, C_PRIM);
+        else snprintf(buf, sizeof buf, "%s节", b2);
+        y = panel_row(cv, y, "表速", buf, C_PRIM);
     }
     if (p->wind_dir) {
-        snprintf(buf, sizeof buf, "%03u\xC2\xB0 %u KT", (unsigned)p->wind_dir, (unsigned)p->wind_kt);
-        y = panel_row(cv, y, "WIND", buf, C_PRIM);
+        snprintf(buf, sizeof buf, "%03u\xC2\xB0 %u节", (unsigned)p->wind_dir, (unsigned)p->wind_kt);
+        y = panel_row(cv, y, "风", buf, C_PRIM);
     }
     fmt_dist(u, p->dist, b2, sizeof b2);
-    snprintf(buf, sizeof buf, "%s %03d\xC2\xB0", b2, (int)lroundf(p->brg) % 360);
-    y = panel_row(cv, y, "DIST", buf, C_PRIM);
+    for (char *q = b2; *q; q++) if (*q == ' ') { memmove(q, q + 1, strlen(q)); break; }
+    snprintf(buf, sizeof buf, "%s%s", b2, compass8(p->brg));
+    y = panel_row(cv, y, "距离", buf, C_PRIM);
     if (p->squawk) {
         snprintf(buf, sizeof buf, "%04u", (unsigned)p->squawk);
-        y = panel_row(cv, y, "SQK", buf, C_DIM);
+        y = panel_row(cv, y, "应答", buf, C_DIM);
     }
-    buttons(u, cv, "NEXT", "WATCH", "X", watched(u, p) ? 1 : -1);   // lit: on the watch list
+    buttons(u, cv, "下个", "关注", "关闭", watched(u, p) ? 1 : -1);   // lit: on the watch list
 }
 
 #else
@@ -2150,13 +2150,13 @@ static int menu_up(const ui_t *u) { return !u->sel && ui_until(u->menu_until, u-
 
 static void round_card(ui_t *u, canvas_t *cv, const plane_t *p)
 {
-    char buf[32], d[16];
+    char buf[64], d[16];
     uint32_t col = alt_colour(u, p);
     int x = SCX - CARD_W / 2, y = CARD_Y;
     if (!gfx_touches(cv, y, y + CARD_H)) return;
     int pressed = ui_pressing(u) && u->t_hit == HIT_PANEL;
     chamfer_box(cv, x, y, CARD_W, CARD_H, pressed ? C_PRIM : C_BG0, pressed ? 120 : 215, col, 220);
-    font_text_clip(cv, &FONT_MEDIUM, x + 6, y + 2, p->flight[0] ? p->flight : "NO CALLSIGN", C_FOCUS, 255, 84);
+    font_text_clip(cv, &FONT_MEDIUM, x + 6, y + 2, p->flight[0] ? p->flight : "无呼号", C_FOCUS, 255, 84);
     int sos = p->squawk == 7500 || p->squawk == 7600 || p->squawk == 7700;
     if (sos) snprintf(buf, sizeof buf, "%04u", (unsigned)p->squawk);
     const char *tag = sos ? buf : kind_name(p->kind);
@@ -2181,7 +2181,7 @@ static int menu_hit(int i) { return i == 1 ? HIT_LOOK : !i && UI_DESK ? HIT_DESK
 
 static void round_menu(ui_t *u, canvas_t *cv)
 {
-    const char *L[MENU_N] = { UI_DESK ? "" : "HUE", LOOK_NAME[u->cfg.look < LOOKS ? u->cfg.look : 0], "LIST", "SET" };
+    const char *L[MENU_N] = { UI_DESK ? "" : "配色", LOOK_NAME[u->cfg.look < LOOKS ? u->cfg.look : 0], "列表", "设置" };
     if (!gfx_touches(cv, MENU_Y, MENU_Y + MENU_H)) return;
     for (int i = 0; i < MENU_N; i++) {
         int pressed = ui_pressing(u) && u->t_hit == menu_hit(i);
@@ -2199,15 +2199,15 @@ static void round_demo(ui_t *u, canvas_t *cv)
 {
     const int y = SCY + 34, h = 46, classic = u->cfg.look == LOOK_CLASSIC;
     if (!gfx_touches(cv, y, y + h)) return;
-    char why[64];
+    char why[96];
     demo_why(u, why, sizeof why);
-    const char *hint = "SEND WIFI FROM THE SITE";
+    const char *hint = "从网站发送 WiFi";
     int ww = font_width(&FONT_SMALL, why), wh = micro_width(hint, 1);
     if (ww > 140) ww = 140;
     int w = (ww > wh ? ww : wh) + 14;
     if (classic) paper_card(cv, SCX - w / 2, y, w, h);
     else chamfer_box(cv, SCX - w / 2, y, w, h, C_BG0, 215, C_FOCUS, 200);
-    micro_text(cv, SCX - micro_width("DEMO", 3) / 2, y + 4, "DEMO", classic ? CL_INK : C_FOCUS, 255, 3);
+    micro_text(cv, SCX - micro_width("演示", 3) / 2, y + 4, "演示", classic ? CL_INK : C_FOCUS, 255, 3);
     font_text_clip(cv, &FONT_SMALL, SCX - ww / 2, y + 22, why, demo_why_col(u), 245, 140);
     micro_text(cv, SCX - wh / 2, y + 36, hint, classic ? CL_DIM : C_PRIM, 235, 1);
 }
@@ -2224,7 +2224,7 @@ static void round_note(ui_t *u, canvas_t *cv)
     for (int i = 0; i < u->snap.n; i++) n += u->spot[i].vis == 1;
     const fr_cfg_t *cf = &u->cfg;
     if (cf->place[0] && cf->country[0]) snprintf(top, sizeof top, "%s, %s", cf->place, cf->country);
-    else snprintf(top, sizeof top, "%s", cf->place[0] ? cf->place : cf->country[0] ? cf->country : "HOME");
+    else snprintf(top, sizeof top, "%s", cf->place[0] ? cf->place : cf->country[0] ? cf->country : "我的位置");
     fmt_dist(u, range_km(&u->cfg), d, sizeof d);
     home_coords(u, c, sizeof c);
     snprintf(mid, sizeof mid, "%s  %d IN %s", c, n, d);
@@ -2271,7 +2271,7 @@ static void alert_text(const ui_t *u, char *t, int sz)
 int alert_box(const ui_t *u, note_box_t *b)
 {
     if (u->view != VIEW_MAIN || wx_alert_worst(&u->alert) < 0) return 0;
-    char t[24];
+    char t[48];
     alert_text(u, t, sizeof t);
     const int w = 4 + ALERT_SIGN + hud_width(t) + 6;
 #if RADAR_ROUND
@@ -2279,7 +2279,7 @@ int alert_box(const ui_t *u, note_box_t *b)
     *b = (note_box_t){ SCX - w / 2, SCY + 28, w, ALERT_H };
 #else
     if (u->cfg.look == LOOK_WEATHER) return 0;
-    *b = (note_box_t){ square_look(u) || !UI_DESK ? 2 : HUD_L - 4, square_look(u) ? (HUD_BIG ? 36 : 28) : u->opt.clock ? CLOCK_Y + (HUD_BIG ? 12 : 9) : NUDGE + (HUD_BIG ? 36 : 27), w, ALERT_H };
+    *b = (note_box_t){ square_look(u) || !UI_DESK ? 2 : HUD_L - 4, square_look(u) ? (HUD_BIG ? 36 : 30) : u->opt.clock ? CLOCK_Y + (HUD_BIG ? 12 : 9) : NUDGE + (HUD_BIG ? 36 : 32), w, ALERT_H };
 #endif
     return 1;
 }
@@ -2288,7 +2288,7 @@ void alert_chip(ui_t *u, canvas_t *cv)
 {
     note_box_t b;
     if (!alert_box(u, &b) || !gfx_touches(cv, b.y - 1, b.y + b.h + 1)) return;
-    char t[24];
+    char t[48];
     alert_text(u, t, sizeof t);
     const int lv = u->alert.level[wx_alert_worst(&u->alert)], classic = u->cfg.look == LOOK_CLASSIC;
     const int pressed = ui_pressing(u) && u->t_hit == HIT_ALERT;
@@ -2312,7 +2312,7 @@ void alert_chip(ui_t *u, canvas_t *cv)
 int update_note_box(const ui_t *u, note_box_t *b)
 {
     if (!ui_update(u) || u->view != VIEW_MAIN) return 0;
-    char t[24];
+    char t[48];
     update_text(u, t, sizeof t, 0);
     const int w = micro_width(t, 1) + 12;
 #if RADAR_ROUND
@@ -2325,9 +2325,9 @@ int update_note_box(const ui_t *u, note_box_t *b)
         if (u->sel || SEA_SEL(u)) return 0;
         *b = (note_box_t){ TX - 3, 3, title_end(u) - TX + 6, 14 };
     } else if (!square_look(u)) {                      // under the town's name and the clock, if it is on
-        *b = (note_box_t){ UI_DESK ? HUD_L - 4 : 2, under ? under : u->opt.clock ? CLOCK_Y + (HUD_BIG ? 12 : 9) : NUDGE + (HUD_BIG ? 36 : 27), w, 13 };
+        *b = (note_box_t){ UI_DESK ? HUD_L - 4 : 2, under ? under : u->opt.clock ? CLOCK_Y + (HUD_BIG ? 12 : 9) : NUDGE + (HUD_BIG ? 36 : 32), w, 13 };
     } else {
-        *b = (note_box_t){ 2, under ? under : 28, w, 13 };
+        *b = (note_box_t){ 2, under ? under : 30, w, 13 };
     }
 #endif
     return 1;
@@ -2337,7 +2337,7 @@ void update_note(ui_t *u, canvas_t *cv)
 {
     note_box_t b;
     if (!update_note_box(u, &b) || !gfx_touches(cv, b.y, b.y + b.h)) return;
-    char t[24];
+    char t[48];
     update_text(u, t, sizeof t, 0);
     if (micro_width(t, 1) > b.w - 6) update_text(u, t, sizeof t, 1);   // the 2.8"'s panel title, next to the dots
     const int pressed = ui_pressing(u) && u->t_hit == HIT_NEWS;
@@ -2612,11 +2612,11 @@ void boot_card(const ui_t *u, canvas_t *cv, int cx)
     const int bw = 156, bh = 32, bx = cx - bw / 2, by = SCY + 40;
     if (!gfx_touches(cv, by, by + bh)) return;
     chamfer_box(cv, bx, by, bw, bh, C_BG0, 220, C_FOCUS, 230);
-    const char *t1 = "SCREEN WRONG? PRESS BOOT";
-    micro_text(cv, cx - micro_width(t1, 1) / 2, by + 7, t1, C_FOCUS, 250, 1);
-    char t2[40];
-    snprintf(t2, sizeof t2, "NOW %s", ui_screen_name);
-    micro_text(cv, cx - micro_width(t2, 1) / 2, by + 16, t2, C_DIM, 235, 1);
+    const char *t1 = "画面不对？请按 BOOT 键";
+    micro_text(cv, cx - micro_width(t1, 1) / 2, by + 6, t1, C_FOCUS, 250, 1);
+    char t2[64];
+    snprintf(t2, sizeof t2, "当前：%s", ui_screen_name);
+    micro_text(cv, cx - micro_width(t2, 1) / 2, by + 17, t2, C_DIM, 235, 1);
     int left = (int)((float)(bw - 16) * (float)(UI_SCREEN_PICK_MS - u->now) / (float)UI_SCREEN_PICK_MS);
     gfx_fill(cv, bx + 8, by + bh - 5, left, 1, C_FOCUS, 200);
 }
