@@ -1029,6 +1029,10 @@ static void page_buttons(ui_t *u, canvas_t *cv)
 static void dome_buttons(ui_t *u, canvas_t *cv)
 {
     if (RADAR_EPAPER || !gfx_touches(cv, BTN_Y - 1, BTN_Y + BTN_H + 1)) return;
+#if RADAR_NO_GLASS
+    key_hint(cv, TX - 3, BTN_Y, 2 * BTN2_W + 3, "双击：下一颗", "长按：返回");
+    return;
+#endif
     button(cv, TX - 3, BTN_Y, BTN2_W, BTN_H, "下个", ui_pressing(u) && u->t_hit == HIT_BTN + 1 ? 2 : 0);
     button(cv, TX - 3 + BTN2_W + 3, BTN_Y, BTN2_W, BTN_H, "关闭", ui_pressing(u) && u->t_hit == HIT_BTN + 2 ? 2 : 0);
 }
@@ -1103,7 +1107,7 @@ static void dome_corners(const ui_t *u, canvas_t *cv)
     char buf[32];
     if (u->dome_up) snprintf(buf, sizeof buf, HUD_BIG ? "朝上 %03d\xC2\xB0" : "朝上 %03d\xC2\xB0", u->dome_up);   // the pixel font's * is a degree
     corner_words(cv, CORNER_TOP, u->dome_up ? buf : "北朝上", u->dome_up ? C_FOCUS : C_QUIET, 235);
-    if (!RADAR_EPAPER) corner_words(cv, CORNER_BOT, "拖动旋转", C_QUIET, 200);   // paper: no finger
+    if (!RADAR_EPAPER) corner_words(cv, CORNER_BOT, RADAR_NO_GLASS ? "双击选星" : "拖动旋转", C_QUIET, 200);   // paper: no finger
 }
 
 #else

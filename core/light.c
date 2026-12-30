@@ -1,5 +1,6 @@
 // the LED's events, see light.h
 #include "light.h"
+#include "config.h"
 #include <string.h>
 
 /* each event's colour and blink: lit on_ms of every period_ms. an emergency blinks fast, the no data
@@ -29,7 +30,7 @@ void light_defaults(light_cfg_t *c)
     c->on[LIGHT_SOS] = c->on[LIGHT_RANGE] = c->on[LIGHT_UP] = c->on[LIGHT_DOWN] = c->on[LIGHT_WEATHER] = 1;
     // any plane near and no data: off. next to an airport the one is on all day, a fresh board has the other
     c->level = LIGHT_MID;
-    c->hold = LIGHT_TOUCH;
+    c->hold = RADAR_NO_GLASS ? LIGHT_10S : LIGHT_TOUCH;   // no finger to put it out
     c->near = 1;
 }
 

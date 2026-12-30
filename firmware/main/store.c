@@ -338,6 +338,23 @@ void store_save_turns(int wx, int look)
     save_blob("turns", v, sizeof v);
 }
 
+#if RADAR_NO_GLASS
+/* the cards and the apps by themselves (core/ui.c ui_auto): seconds and minutes, anything else reads as at first */
+void store_load_auto(uint8_t *pick, uint8_t *page)
+{
+    uint8_t v[2] = { AUTO_PICK_DEFAULT, 0 };
+    if (!load_blob(NS, "auto", v, sizeof v) || v[0] > 120 || v[1] > 60) { v[0] = AUTO_PICK_DEFAULT; v[1] = 0; }
+    *pick = v[0];
+    *page = v[1];
+}
+
+void store_save_auto(int pick, int page)
+{
+    const uint8_t v[2] = { (uint8_t)pick, (uint8_t)page };
+    save_blob("auto", v, sizeof v);
+}
+#endif
+
 /* SET's ON SCREEN, one byte, not in the LED's blob (a new version of that one reads as the defaults on a board
  * flashed back): never set, or not 0 or 1, it is on */
 int store_load_screen_alarm(void)

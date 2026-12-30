@@ -950,6 +950,54 @@ static void desk_shots(void)
 #endif
 
 /* every page of the 2.8" in Chinese, opened directly */
+#if RADAR_NO_GLASS
+/* the board with no touch panel: BOOT alone, thru every app, and what goes by itself */
+static void key_shots(void)
+{
+    static weather_t w;
+    static air_t air;
+    ui_cmd_t cmd;
+    const uint32_t utc = 1798453200u;
+    char n[64];
+    stormy_day(&w, utc);
+    w.utc_min = 540;
+    ui.cfg.range = 30; ui.net.demo = 0; ui.net.configured = ui.net.wifi = 1; ui.net.rssi = -58;
+    ui.net.utc = utc; snprintf(ui.home_cc, sizeof ui.home_cc, "jp");
+    ui_set_theme(&ui, 1); ui.cfg.theme = 1;
+    ui.auto_pick = AUTO_PICK_DEFAULT;
+    t_ms = 2000u; ui.now = t_ms; ui.started = 0; desk_home(&ui); fly(1); shot("k00-first-seconds");
+    fly(7); ui.wx = &w; shot("k01-desk");
+    for (int k = 0; k < 8; k++) { fly(1); render(); memset(&cmd, 0, sizeof cmd); ui_auto(&ui, ui.now, 0, &cmd); }
+    ui.toast_until = 0; ui.desk.trans_at = 0; shot("k02-radar-by-itself"); printf("page after 15 s: %d\n", desk_page(&ui));
+    int was = -1;
+    for (int k = 0; k < 240; k++) { fly(1); render(); ui_auto(&ui, ui.now, 0, &cmd); if ((int)ui.sel != was) { was = (int)ui.sel; printf("%u s: %06x n %d\n", (unsigned)(ui.now / 1000u), (unsigned)ui.sel, ui.auto_n); if (ui.auto_n == 1) shot("k03-card-by-itself"); } }
+    ui.sel = 0;
+    static const char *const P[DP_N] = { "desk", "radar", "map", "weather", "sky", "ships", "scan" };
+    ui_button(&ui, 1, &cmd);                            // map
+    for (int k = 0; k < DP_N * 2; k++) {
+        const int p = desk_page(&ui);
+        if (p == DP_SCAN) { air_begin(&air, ui.now); ui.air = &air; }
+        ui.desk.trans_at = 0;
+        render(); ui.toast_until = 0; fly(1);
+        ui.toast_until = 0;
+        snprintf(n, sizeof n, "k1%d%d-%s", k / DP_N, p, P[p]); shot(n);
+        ui_button(&ui, 3, &cmd); render(); ui.toast_until = 0; snprintf(n, sizeof n, "k1%d%d-%s-two", k / DP_N, p, P[p]); shot(n);
+        if (p == DP_SKY) { ui_button(&ui, 3, &cmd); render(); shot("k14-sky-two-two"); ui_button(&ui, 2, &cmd); }
+        ui_button(&ui, 2, &cmd); render(); snprintf(n, sizeof n, "k1%d%d-%s-held", k / DP_N, p, P[p]); shot(n);
+        if (p == DP_MAP && !k) { ui.cfg.look = LOOK_CLASSIC; ui.toast_until = 0; render(); shot("k12-light-map"); ui.cfg.look = LOOK_MAP; }
+        ui_button(&ui, 1, &cmd); ui.toast_until = ui.now + 1200u; ui.desk.trans_at = 0; render(); snprintf(n, sizeof n, "k1%d%d-%s-next", k / DP_N, p, P[p]); shot(n);
+        printf("%s -> %s\n", P[p], P[desk_page(&ui)]);
+        if (p == DP_SCAN) ui.air = NULL;
+    }
+    ui.cfg.look = LOOK_WEATHER; ui.view = VIEW_MAIN; ui.bare = 0; ui.toast_until = 0; render(); shot("k20-weather-panel");
+    ui.cfg.look = LOOK_RADAR; render(); shot("k21-radar-panel");
+    ui.net.demo = 1; ui.net.configured = 0; ui.net.wifi = 0; ui.bare = 1; render(); shot("k22-demo");
+    ui.auto_page = 1; ui.auto_pick = 0; ui.net.demo = 0; ui.net.wifi = ui.net.configured = 1;
+    was = -1;
+    for (int k = 0; k < 420; k++) { fly(1); render(); ui_auto(&ui, ui.now, 0, &cmd); if (desk_page(&ui) != was) { was = desk_page(&ui); printf("%u s: %s\n", (unsigned)(ui.now / 1000u), P[was]); } }
+}
+#endif
+
 /* the pictures of the README: raw 565 frames, one after another, and a line of text for each scene. the planes, ships
  * and networks are made up (core/demo.c), nobody's sky is in them */
 static FILE *film_f;
@@ -1112,6 +1160,9 @@ int main(int argc, char **argv)
 #else
     if (desk) { desk_shots(); return 0; }
     if (argc > 2 && !strcmp(argv[2], "zh")) { zh_shots(); return 0; }
+#if RADAR_NO_GLASS
+    if (argc > 2 && !strcmp(argv[2], "key")) { key_shots(); return 0; }
+#endif
     if (argc > 2 && !strcmp(argv[2], "film")) { film_shots(argv[1]); return 0; }
 #endif
 #endif

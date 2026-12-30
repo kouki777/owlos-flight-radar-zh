@@ -650,6 +650,10 @@ static volatile int      s_units_new;      // the site changed them: the screen 
 static uint8_t           s_names;          // store_load_names. under s_lock
 static volatile int      s_names_new;      // the site changed it: the screen takes it
 /* the weather and the look taking turns, SET's WEATHER FOR and LOOK FOR or the site: minutes (core/ui.c ui_turn) */
+#if RADAR_NO_GLASS
+static volatile uint8_t  s_btn_said;
+static uint8_t           s_auto_pick, s_auto_page, s_auto_new;   // the cards and the apps by themselves, store_load_auto. under s_lock
+#endif
 static uint8_t           s_turn_wx, s_turn_look;   // store_load_turns. under s_lock
 static volatile int      s_turns_new;      // the site changed them: the screen takes them
 /* SET's ON SCREEN or the site's led_screen: the LED's events light the screen too (core/ui.h screen_alarm) */
@@ -1381,7 +1385,7 @@ static void say_cfg(void)
      * waited ~90 ms at 115200 baud for every GET and every step of a held + (the 2026-11-27 review).
      * the line itself from the heap while it is said: static, its 2 KB were the 2.8" CYD's heap for good,
      * which its map tiles need (2026-12-01). no memory for it: printed under the lock, as up to 0.16 */
-    static char ssid[70], place[84], country[68], watch[WATCH_TEXT], dim[80], units[112], turns[96], nets[NETS_KEPT * 72];
+    static char ssid[70], place[84], country[68], watch[WATCH_TEXT], dim[80], units[112], turns[136], nets[NETS_KEPT * 72];
     char *line = malloc(CFG_LINE);
     if (s_say) xSemaphoreTake(s_say, portMAX_DELAY);
     lock();
@@ -1389,7 +1393,11 @@ static void say_cfg(void)
     if (!RADAR_EPAPER) snprintf(turns + nt, sizeof turns - (size_t)nt, ",\"led_screen\":%d", s_screen_alarm);   // and ON SCREEN: paper has none
     /* FREE SERVER, and 1 where TOUCH aligns the screen (the site's TOUCH row asks it with "touch":1). 0.18.1 on */
     const int nu = (int)strlen(turns);
-    snprintf(turns + nu, sizeof turns - (size_t)nu, ",\"server\":%d,\"touch\":%d", s_cfg.server < FREE_SERVERS ? s_cfg.server : 0, RADAR_HAS_TOUCH);
+    snprintf(turns + nu, sizeof turns - (size_t)nu, ",\"server\":%d,\"touch\":%d", s_cfg.server < FREE_SERVERS ? s_cfg.server : 0, RADAR_HAS_TOUCH && !RADAR_NO_GLASS);
+#if RADAR_NO_GLASS
+    const int na = (int)strlen(turns);
+    snprintf(turns + na, sizeof turns - (size_t)na, ",\"auto_pick\":%d,\"auto_page\":%d", s_auto_pick, s_auto_page);
+#endif
     dim[0] = 0;
 #if RADAR_HAS_DIM
     /* only where the light turns down: the site shows them then. backlights: how many steps this firmware has, so the
@@ -1611,6 +1619,13 @@ static void on_line(const char *line)
     if (!strncmp(line, "OWLOS HELLO", 11)) { say_ready(); return; }
     if (!strncmp(line, "OWLOS GET", 9)) { s_wxpage_told = -1; say_cfg(); return; }
     if (!strcmp(line, "OWLOS SKIP")) { s_skip_align = 1; return; }
+#if RADAR_NO_GLASS
+    if (!strncmp(line, "OWLOS BTN ", 10)) {            // BOOT as if pressed: 1 once, 2 held, 3 twice
+        const int n = atoi(line + 10);
+        if (n >= 1 && n <= 3) s_btn_said = (uint8_t)n;
+        return;
+    }
+#endif
     // the Chinese build's flashing script (tools/flash.ps1): the networks heard, how the network and the sky are, a home by name
     if (!strcmp(line, "OWLOS SCAN")) { s_usb_scan = 1; return; }
     if (!strcmp(line, "OWLOS NET")) {
@@ -1848,6 +1863,22 @@ static void on_set(const char *j, secrets_t *sec, nets_t *nets)
             }
         }
     }
+#if RADAR_NO_GLASS
+    {
+        double w;
+        const int has_pick = json_num(j, "auto_pick", &w) && w >= 0 && w <= 120, has_page = json_num(j, "auto_page", &v) && v >= 0 && v <= 60;
+        if (has_pick || has_page) {
+            lock();
+            const uint8_t pick = has_pick ? (uint8_t)w : s_auto_pick, page = has_page ? (uint8_t)v : s_auto_page;
+            const int changed = pick != s_auto_pick || page != s_auto_page;
+            s_auto_pick = pick;
+            s_auto_page = page;
+            s_auto_new = 1;
+            unlock();
+            if (changed) store_save_auto(pick, page);
+        }
+    }
+#endif
     if (!RADAR_EPAPER && json_num(j, "led_screen", &v) && (v == 0 || v == 1)) {   // ON SCREEN, saved only when it changes
         lock();
         const int changed = (uint8_t)v != s_screen_alarm;
@@ -1884,7 +1915,7 @@ static void on_set(const char *j, secrets_t *sec, nets_t *nets)
     unlock();
     const int lit = set_light(j, &light);
     if (json_num(j, "led_test", &v) && v) s_light_test = 1;   // nothing kept: the screen task shows it
-    if (json_num(j, "touch", &v) && v && RADAR_HAS_TOUCH) s_align_ask = 1;   // TOUCH: the screen task starts the crosses
+    if (json_num(j, "touch", &v) && v && RADAR_HAS_TOUCH && !RADAR_NO_GLASS) s_align_ask = 1;   // TOUCH: the screen task starts the crosses
 #if LCD_PROFILES
     if (json_num(j, "screen", &v) && v >= 0 && v < LCD_PROFILES) s_screen_set = (int)v;   // the screen's start-up, board.h LCD_PROFILES: on the CYD 0 v1, 1 v2, 2 v3
 #endif
@@ -3280,6 +3311,10 @@ static void ui_task(void *arg)
     s_ui.map_ships = s_map_ships;                      // the planes or the ships on it
 #endif
     s_ui.turn_wx = s_turn_wx;                          // the weather and the look taking turns
+#if RADAR_NO_GLASS
+    s_ui.auto_pick = s_auto_pick;
+    s_ui.auto_page = s_auto_page;
+#endif
     s_ui.turn_look = s_turn_look;
     s_ui.screen_alarm = s_screen_alarm;                // the LED's events on the screen too
 #if RADAR_BL_GPIO6
@@ -3300,7 +3335,7 @@ static void ui_task(void *arg)
     button_init();
     keys_init();
     esp_task_wdt_add(NULL);
-    tp_init();
+    if (!RADAR_NO_GLASS) tp_init();
 #if RADAR_OVERLAY && !DISP_RGB_LAYER                   // the 5" CrowPanels keep the alignment they had up to 0.16
     /* the Waveshare 7/7B (chipguyhere): a capacitive GT911 that counts the glass's own pixels, so how
      * its numbers fall on the screen is known: the layout is the glass scaled down (config.h GFX_SCALE),
@@ -3313,7 +3348,7 @@ static void ui_task(void *arg)
         k->a = -k->a; k->b = -k->b; k->c = (float)(GFX_W - 1) - k->c;
         k->d = -k->d; k->e = -k->e; k->f = (float)(GFX_H - 1) - k->f;
     }
-#elif RADAR_TOUCH_CAL
+#elif RADAR_TOUCH_CAL && !RADAR_NO_GLASS
     int have = store_load_cal(&s_ui.cal);
     const float want = (float)GFX_W / (float)tp_raw_span();
     float sx = fabsf(s_ui.cal.a) + fabsf(s_ui.cal.b), sy = fabsf(s_ui.cal.d) + fabsf(s_ui.cal.e);
@@ -3352,6 +3387,7 @@ static void ui_task(void *arg)
 
         int ev = button_poll(now);
 #if LCD_PROFILES
+#if !RADAR_NO_GLASS                                    // no touch panel: BOOT is all there is to work it with, the computer picks the screen
         /* a short BOOT press starts the screen as the next CYD revision: on the touch alignment
          * page (the first thing after flashing) or in the first seconds after power on, both say
          * so on the screen. held on the alignment page it still skips the alignment */
@@ -3362,13 +3398,23 @@ static void ui_task(void *arg)
             pick_screen(screen, now, "BOOT");
             ev = 0;
         }
+#endif
         if (s_screen_set >= 0) {                       // the site says which
             screen = s_screen_set;
             s_screen_set = -1;
             pick_screen(screen, now, "the site");
         }
 #endif
-        if (ev) ui_button(&s_ui, ev == BTN_LONG ? 2 : 1, &cmd);
+#if RADAR_NO_GLASS
+        if (!ev && s_btn_said) {                       // or one said on the console
+            ev = s_btn_said == 2 ? BTN_LONG : s_btn_said == 3 ? BTN_DOUBLE : BTN_SHORT;
+            s_btn_said = 0;
+        }
+#endif
+        if (ev) ui_button(&s_ui, ev == BTN_LONG ? 2 : ev == BTN_DOUBLE ? 3 : 1, &cmd);
+#if RADAR_NO_GLASS
+        if (ev) ESP_LOGI(TAG, "BOOT %d: view %d, look %d, range %g, sel %06x", ev, s_ui.view, s_ui.cfg.look, (double)s_ui.cfg.range, (unsigned)s_ui.sel);
+#endif
         int key = keys_poll();                         // the e-paper boards' dial and keys, 0 elsewhere
 #if DISP_EPD
         if (!key && s_key_said) {                      // or one said on the console
@@ -3467,6 +3513,17 @@ static void ui_task(void *arg)
             s_screen_alarm_new = 0;
             unlock();
         }
+#if RADAR_NO_GLASS
+        if (s_auto_new) {
+            lock();
+            s_ui.auto_pick = s_auto_pick;
+            s_ui.auto_page = s_auto_page;
+            s_auto_new = 0;
+            unlock();
+            s_ui.auto_at = 0;
+        }
+        ui_auto(&s_ui, now, finger || ev, &cmd);
+#endif
         if (ui_turn(&s_ui, now, finger || ev || key, &cmd)) {   // the weather came by itself, or the look again
             ESP_LOGI(TAG, "the look turned by itself: %d", s_ui.cfg.look);
 #if DISP_EPD
@@ -4184,6 +4241,9 @@ void app_main(void)
     s_map_ships = (uint8_t)store_load_map_ships();
 #endif
     store_load_turns(&s_turn_wx, &s_turn_look);
+#if RADAR_NO_GLASS
+    store_load_auto(&s_auto_pick, &s_auto_page);
+#endif
     s_screen_alarm = (uint8_t)store_load_screen_alarm();
     s_demo_on = !s_sec.ssid[0];                         // no WiFi set: the demo from the first frame
     sky_init(&s_sky, s_cfg.lat, s_cfg.lon);

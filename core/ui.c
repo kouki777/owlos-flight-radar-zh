@@ -1386,6 +1386,84 @@ void ui_touch(ui_t *u, int down, int x, int y, int rx, int ry, uint32_t now, ui_
     }
 }
 
+#if RADAR_NO_GLASS
+/* no touch panel: BOOT does what a finger would. 1 a press: the next app. 3 two quick ones: the next plane, ship, star
+ * or page of the one shown. 2 held: the range, and what else an app has */
+static void sea_next(ui_t *u) { if (!sea_act(u, HIT_BTN + 1, 0, 0)) sea_act(u, HIT_ROW, 0, 0); }
+
+void ui_button(ui_t *u, int ev, ui_cmd_t *cmd)
+{
+    const int p = desk_page(u);
+    if (ev == 1) { desk_go(u, cmd, (p + 1) % DP_N); return; }
+    if (p == DP_DESK) {
+        u->cfg.theme = (uint8_t)((u->cfg.theme + 1) % UI_THEMES);
+        ui_set_theme(u, u->cfg.theme);
+        cmd->cfg = 1;
+        toast(u, UI_THEME[u->cfg.theme].name);
+    } else if (p == DP_WEATHER) {
+        next_wx_page(u);
+    } else if (p == DP_SCAN) {
+        air_page_act(u, HIT_BTN + (u->air_page + 1) % 3, 0, 0);
+    } else if (p == DP_SKY) {
+        if (ev == 3) dome_act(u, u->dome_sel ? HIT_BTN + 1 : HIT_ROW, 0, 0);
+        else if (u->dome_sel) dome_act(u, HIT_BTN + 2, 0, 0);
+        else dome_act(u, HIT_BTN + (u->dome_page + 1) % 3, 0, 0);
+    } else if (ev == 2) {
+        next_range(u, cmd);
+    } else if (p == DP_SHIPS) {
+        sea_next(u);
+        if (!u->sea_sel) toast(u, "附近没有船");
+    } else {
+        const uint32_t was = u->sel;
+        step_plane(u);
+        if (!u->sel && !was) toast(u, "附近没有飞机");
+    }
+}
+
+/* by itself, nobody's finger there to do it: the desk goes over to the radar after power on, the nearest planes' cards
+ * come one after another with the whole scope between, and the apps take turns. BOOT starts the counts again */
+void ui_auto(ui_t *u, uint32_t now, int busy, ui_cmd_t *cmd)
+{
+    if (busy) { u->auto_begun = 1; u->auto_hold = 1; u->auto_n = 0; }
+    if (busy || !u->auto_at) { u->auto_at = u->auto_page_at = now ? now : 1u; return; }
+    const int p = desk_page(u);
+    if (!u->auto_begun && now >= AUTO_BEGIN_MS) {
+        u->auto_begun = 1;
+        if (p == DP_DESK) {
+            desk_go(u, cmd, u->cfg.look == LOOK_WEATHER ? DP_WEATHER : u->cfg.look == LOOK_RADAR ? DP_RADAR : DP_MAP);
+            u->auto_at = u->auto_page_at = now;
+            return;
+        }
+    }
+    if (u->auto_page && u->auto_begun && now - u->auto_page_at >= u->auto_page * 60000u) {
+        int to = p == DP_RADAR ? DP_MAP : p == DP_MAP ? DP_WEATHER : p == DP_WEATHER ? DP_SKY : DP_RADAR;
+        if (to == DP_WEATHER && !u->wx) to = DP_SKY;   // no forecast yet
+        desk_go(u, cmd, to);
+        u->auto_at = u->auto_page_at = now ? now : 1u;
+        u->auto_n = u->auto_hold = 0;
+        return;
+    }
+    if (!u->auto_pick || (p != DP_RADAR && p != DP_MAP && p != DP_SHIPS)) { u->auto_at = now ? now : 1u; return; }
+    if (now - u->auto_at < (u->auto_hold ? 30000u : u->auto_pick * 1000u)) return;
+    u->auto_at = now ? now : 1u;
+    u->auto_hold = 0;
+    if (u->auto_n >= 8) { u->sel = u->sea_sel = 0; u->auto_n = 0; return; }   // the nearest eight, then the scope alone a while
+    if (p == DP_SHIPS) {
+        sea_next(u);
+    } else {                                           // the nearest not shown yet: their order changes as they fly
+        int to = -1;
+        for (int k = 0; k < u->n_order && to < 0; k++) {
+            const int i = u->order[k];
+            int seen = u->spot[i].vis != 1;
+            for (int s = 0; s < u->auto_n; s++) seen |= u->auto_seen[s] == u->snap.p[i].icao;
+            if (!seen) to = i;
+        }
+        select_plane(u, to);
+        u->auto_seen[u->auto_n] = u->sel;
+    }
+    u->auto_n = (uint8_t)(u->sel || u->sea_sel ? u->auto_n + 1 : 0);
+}
+#else
 // BOOT: short = next range, long = back to the scope. on the alignment page: skip it
 void ui_button(ui_t *u, int ev, ui_cmd_t *cmd)
 {
@@ -1414,6 +1492,7 @@ void ui_button(ui_t *u, int ev, ui_cmd_t *cmd)
 #endif
     next_range(u, cmd);
 }
+#endif
 
 /* the keys of the e-paper boards: the dial nearer and further, pressed the next plane, held the watch
  * list for it; MENU the next look, held ABOUT; EXIT lets the plane go and leaves a page */

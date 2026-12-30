@@ -310,6 +310,15 @@ typedef struct {
     wx_units_t units;      /* the weather's units, SET's UNITS tab: 0 each home's country's own. the firmware keeps it */
     uint8_t  names;        /* NAMES_*: the map's names on the dark looks, SET's MAP NAMES. the firmware keeps it */
     uint8_t  turn_wx, turn_look;   /* SET's WEATHER FOR and LOOK FOR, minutes, 0 off (the weather's). the firmware keeps them */
+#if RADAR_NO_GLASS
+    uint8_t  auto_pick;    /* seconds a plane's card stays before the next one's by itself, 0 off. the firmware keeps both */
+    uint8_t  auto_page;    /* minutes an app stays before the next one by itself, 0 off */
+    uint8_t  auto_n;       /* cards shown since the whole scope was, and whose: */
+    uint32_t auto_seen[8];
+    uint8_t  auto_hold;    /* BOOT was pressed: what it brought stays longer */
+    uint8_t  auto_begun;   /* the desk of the first seconds has gone over to the radar, or BOOT was pressed before */
+    uint32_t auto_at, auto_page_at;
+#endif
     uint8_t  turn_back;    /* ui_turn: the look the weather goes back to, the last one that was not the weather */
     uint8_t  turn_was;     /* the look it counts for: another one, by any hand, starts the count again */
     uint32_t turn_at;      /* when the count started, 0: start it again */
@@ -433,6 +442,11 @@ int  ui_pend_take(ui_t *u, ui_cmd_t *cmd);
 /* SET's WEATHER FOR and LOOK FOR: the weather and the person's own look take turns. once a frame, after the
  * finger, BOOT and the keys; busy: one of them came this frame. 1: it turned the look (cmd->cfg says so too) */
 int  ui_turn(ui_t *u, uint32_t now, int busy, ui_cmd_t *cmd);
+#if RADAR_NO_GLASS
+#define AUTO_PICK_DEFAULT 15    /* seconds */
+#define AUTO_BEGIN_MS 15000u    /* the desk after power on, then the radar */
+void ui_auto(ui_t *u, uint32_t now, int busy, ui_cmd_t *cmd);   /* each frame: the next plane, the next app by itself */
+#endif
 /* the next step of WEATHER FOR (wx 1) or LOOK FOR (wx 0) from minutes m, dir -1 or 1, held at the ends;
  * dir 0: m itself if it is a step, -1 if not */
 int  ui_turn_step(int m, int dir, int wx);

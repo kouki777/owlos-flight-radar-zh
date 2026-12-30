@@ -479,6 +479,10 @@ void sea_ghosts(ui_t *u, canvas_t *cv)
 static void sea_buttons(ui_t *u, canvas_t *cv)
 {
     if (!gfx_touches(cv, BTN_Y - 1, BTN_Y + BTN_H + 1)) return;
+#if RADAR_NO_GLASS
+    key_hint(cv, TX - 3, BTN_Y, 2 * BTN2_W + 3, "双击：下一艘", "长按：换范围");
+    return;
+#endif
     button(cv, TX - 3, BTN_Y, BTN2_W, BTN_H, "下个", ui_pressing(u) && u->t_hit == HIT_BTN + 1 ? 2 : 0);
     button(cv, TX - 3 + BTN2_W + 3, BTN_Y, BTN2_W, BTN_H, "关闭", ui_pressing(u) && u->t_hit == HIT_BTN + 2 ? 2 : 0);
 }

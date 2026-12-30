@@ -177,6 +177,13 @@
 /* the RPi LCD and the 1.9" HW-656 have no touch: BOOT does what it can there, the site sends the rest */
 #define RADAR_HAS_TOUCH RADAR_TOUCH_CAL
 
+/* a 2.8" CYD whose touch chip has no touch panel over the glass: the desk, its apps and their panels stay, all that
+ * asks for a finger goes. BOOT does it: a press the next app, two quick ones the next plane, ship, star or page,
+ * held the range. the rest is set from the computer */
+#ifndef RADAR_NO_GLASS
+#define RADAR_NO_GLASS 0
+#endif
+
 /* the RGB LED: on three pins on the back of the 2.8", the 3.2" and the 3.5" CYD, a WS2812 on one pin on
  * the ES3C28P, the NM-CYD-C5 and the Freenove FNK0104N (firmware/main/board.h has the pins) */
 #define RADAR_HAS_LED (RADAR_DISPLAY == DISPLAY_ILI9341_320x240 || RADAR_DISPLAY == DISPLAY_ST7796_480x320 || \

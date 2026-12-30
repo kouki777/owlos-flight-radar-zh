@@ -56,6 +56,8 @@ void store_save_names(int style);
 /* SET's WEATHER FOR and LOOK FOR (core/ui.c ui_turn), minutes: the weather's turns off till set. kept by themselves */
 void store_load_turns(uint8_t *wx, uint8_t *look);
 void store_save_turns(int wx, int look);
+void store_load_auto(uint8_t *pick, uint8_t *page);    /* no touch panel: seconds a card, minutes an app */
+void store_save_auto(int pick, int page);
 /* SET's ON SCREEN (core/ui.h screen_alarm): the LED's events light the screen too. on till set */
 int  store_load_screen_alarm(void);
 void store_save_screen_alarm(int on);

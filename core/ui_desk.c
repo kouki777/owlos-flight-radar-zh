@@ -660,7 +660,7 @@ static void src_text(const ui_t *u, int s, char *b, int sz)
     if (st == ST_NONE) snprintf(b, (size_t)sz, "未内置");
     else if (st == ST_NOWIFI) snprintf(b, (size_t)sz, "没有 WiFi");
     else if (st == ST_STANDBY) snprintf(b, (size_t)sz, "待命");
-    else if (st == ST_IDLE) snprintf(b, (size_t)sz, "点开加载");
+    else if (st == ST_IDLE) snprintf(b, (size_t)sz, RADAR_NO_GLASS ? "待加载" : "点开加载");
     else if (!q->at) snprintf(b, (size_t)sz, "请求中");
     else if (q->http == 429) snprintf(b, (size_t)sz, "稍后重试");
     else if (q->http == 0) snprintf(b, (size_t)sz, "没有回应");
@@ -847,7 +847,7 @@ void desk_frame(ui_t *u)
         if (i == A_SKY) {
             if (F.sky) snprintf(F.said[i], sizeof F.said[i], "月亮 %d%%", (int)lroundf((1.0f - cosf(F.moon_ph * 2.0f * PI_F)) * 50.0f));
             else snprintf(F.said[i], sizeof F.said[i], "还没对时");
-        } else if (i == A_SCAN) snprintf(F.said[i], sizeof F.said[i], RADAR_AIR_LISTEN ? "点开启动" : "不支持");
+        } else if (i == A_SCAN) snprintf(F.said[i], sizeof F.said[i], RADAR_AIR_LISTEN ? (RADAR_NO_GLASS ? "待启动" : "点开启动") : "不支持");
         else if (got && i == A_RADAR) snprintf(F.said[i], sizeof F.said[i], "%d 架飞机", F.np);
 #if DESK_SQUARE
         else if (got && i == A_SHIPS) snprintf(F.said[i], sizeof F.said[i], "%d 艘船", sea_count(u));
@@ -1848,7 +1848,7 @@ static void d_bar(const ui_t *u, canvas_t *cv)
 // the bar's room, from side to side, and where its gear's part starts: the bar's one control
 static float bar_x0(void) { return roundf(3 * L.k); }
 static float bar_x1(void) { return (float)GFX_W - roundf(3 * L.k); }
-static float gear_sep_x(void) { return bar_x1() - 22 * L.k; }
+static float gear_sep_x(void) { return bar_x1() - (RADAR_NO_GLASS ? 0 : 22) * L.k; }   // no touch panel: no gear
 
 /* the bar on the board: which version, which board, how long it runs, what it got and sent since power on. only its
  * words, on the desk's own sky: a frame round them weighed on everything under it. the readings' names in the
@@ -1862,7 +1862,7 @@ static void d_bar(const ui_t *u, canvas_t *cv)
     const int pressed = u->t_down && u->view == VIEW_DESK && !u->desk.card && u->t_y0 < L.bar + 4 && (float)u->t_x0 > sx - 2 * k;
     const float gx = (sx + x1) / 2 + k, gy = b / 2 + 0.5f;
     if (pressed) gfx_glow(cv, gx, gy, 10 * k, edge, 150);
-    gear(cv, gx, gy, 6 * k, pressed ? C_FOCUS : edge, C_BG0);
+    if (!RADAR_NO_GLASS) gear(cv, gx, gy, 6 * k, pressed ? C_FOCUS : edge, C_BG0);
     const font_t *f = GFX_H >= 320 ? &FONT_MEDIUM : &FONT_SMALL;
     const char *key[5] = { "", "", "开机 ", "收 ", "发 " };
     const char *val[5] = { ui_version ? ui_version : "?", L.board, F.up, F.in, F.out };
@@ -2088,6 +2088,24 @@ void desk_tab(ui_t *u, canvas_t *cv)
     const int pressed = u->t_down && desk_tab_hit(u, u->t_x0, u->t_y0);
     const int paper = u->view == VIEW_MAIN && u->cfg.look == LOOK_CLASSIC;
     uint32_t c, fill;
+#if RADAR_NO_GLASS
+    /* no way home to press: home's time, in the same frame, which lights for the LED's events as the button did. the
+     * forecast says how far home is from UTC: kept, a forecast gone old does not take the clock away */
+    static int zone, known;
+    if (u->wx) { zone = u->wx->utc_min; known = 1; }
+    const int lit = alarm_colours(u, paper, &fill, &c), hud = u->view == VIEW_MAIN && u->cfg.look == LOOK_WEATHER && panel_shown(u) && u->wx;
+    if (!lit && (!u->net.utc || !known || hud)) return;   // the weather's panel has its own, large
+    if (lit) alarm_face(cv, x, y, w, h, "", paper, fill, c);
+    else if (paper) { map_button(cv, x, y, w, h, NULL, 0); c = CL_INK; }
+    else { box(cv, (float)x, (float)y, (float)w, (float)h, 0, 4, 1); c = C_FOCUS; }
+    if (u->net.utc && known) {
+        const int s = (int)(((int64_t)u->net.utc + (int64_t)zone * 60) % 86400);
+        char t[24];
+        snprintf(t, sizeof t, "%02d:%02d", s / 3600, s / 60 % 60);
+        font_text(cv, &FONT_SMALL, x + (w - font_width(&FONT_SMALL, t)) / 2 + 1, y + (h - FONT_LINE_H(&FONT_SMALL)) / 2 + 1, t, c, 255);
+    }
+    return;
+#endif
     int dy = 0;
     if (!pressed && alarm_colours(u, paper, &fill, &c)) {   // SET's ON SCREEN: the other boards light the look's button
         alarm_face(cv, x, y, w, h, "", paper, fill, c);
@@ -2125,7 +2143,7 @@ static int map_btn_x(const ui_t *u, int k)
 {
     return (panel_shown(u) ? view_right(u) : DESK_HOME_ZX) - (k + 1) * (4 + DESK_HOME_W);
 }
-int desk_map_left(const ui_t *u) { return map_btn_x(u, 1); }
+int desk_map_left(const ui_t *u) { return RADAR_NO_GLASS ? (panel_shown(u) ? view_right(u) : DESK_HOME_X) - 4 : map_btn_x(u, 1); }
 
 // button k's face, glass or on the light map paper, as the way home. its sign's colour; *dy: it sinks with the button
 static uint32_t map_btn(ui_t *u, canvas_t *cv, int k, int hit, int *dy)
@@ -2143,7 +2161,7 @@ static uint32_t map_btn(ui_t *u, canvas_t *cv, int k, int hit, int *dy)
 
 void desk_map_buttons(ui_t *u, canvas_t *cv)
 {
-    if (!map_shown(u) || !gfx_touches(cv, DESK_HOME_Y - 1, DESK_HOME_Y + DESK_HOME_H + 3)) return;
+    if (RADAR_NO_GLASS || !map_shown(u) || !gfx_touches(cv, DESK_HOME_Y - 1, DESK_HOME_Y + DESK_HOME_H + 3)) return;
     const float r = 6 * L.k;
     int dy;
     uint32_t c = map_btn(u, cv, 0, HIT_MAP_STYLE, &dy);
@@ -2247,6 +2265,42 @@ void desk_open(ui_t *u, ui_cmd_t *cmd, int i)
 }
 
 /* --- touch --- */
+#if RADAR_NO_GLASS
+static const int8_t PAGE_APP[DP_N] = { -1, A_RADAR, A_MAP, A_WEATHER, A_SKY, A_SHIPS, A_SCAN };
+
+int desk_page(const ui_t *u)
+{
+    if (u->view == VIEW_SKY) return DP_SKY;
+    if (u->view == VIEW_AIR) return DP_SCAN;
+    if (u->view != VIEW_MAIN) return DP_DESK;          // the desk, and a page only a finger opens: on from it
+    if (u->cfg.look == LOOK_WEATHER) return DP_WEATHER;
+    if (u->cfg.look != LOOK_RADAR) return DP_MAP;
+    return u->sea_on ? DP_SHIPS : DP_RADAR;
+}
+
+void desk_go(ui_t *u, ui_cmd_t *cmd, int page)
+{
+    const int from = u->view, app = PAGE_APP[page];
+    if (app < 0) { desk_home(u); return; }
+    u->sel = u->sea_sel = 0;
+    desk_open(u, cmd, app);
+    if (from == VIEW_DESK) {                           // off the desk: its tile lights a frame, as under a finger
+        u->desk.trans_at = u->now ? u->now : 1u;
+        u->desk.trans_app = (int8_t)app;
+    }
+    snprintf(u->toast, sizeof u->toast, "%s", APP[app].name);
+    u->toast_until = u->now + 1200u;
+}
+
+void key_hint(canvas_t *cv, int x, int y, int w, const char *two, const char *held)
+{
+    if (!gfx_touches(cv, y - 1, y + BTN_H + 1)) return;
+    chamfer_box(cv, x, y, w, BTN_H, C_PANEL, 170, C_QUIET, 220);
+    micro_text(cv, x + (w - micro_width(two, 1)) / 2, y + 8, two, C_PRIM, 250, 1);
+    micro_text(cv, x + (w - micro_width(held, 1)) / 2, y + 20, held, C_DIM, 240, 1);
+}
+#endif
+
 int desk_hit(const ui_t *u, int x, int y)
 {
     if (!L.ready || (u->desk.trans_at && (int32_t)(u->now - u->desk.trans_at) < (int32_t)DEAF_MS)) return HIT_NONE;

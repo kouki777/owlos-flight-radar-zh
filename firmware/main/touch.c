@@ -219,6 +219,10 @@ int tp_read(int *rx, int *ry)
 #if TOUCH_GT911_TOO
     if (s_gt) return gt_read(rx, ry);
 #endif
+#if RADAR_NO_GLASS
+    (void)rx; (void)ry;                              // the chip is there, no panel on it: what it says is noise
+    return 0;
+#endif
     static uint32_t n;
     static int was;                                  // the last read of the chip said pressed
     static int held, hx, hy;                         // what the last call said, and where the finger was then

@@ -501,6 +501,8 @@ static float plane_size(void) { return (float)GFX_H / 240.0f; }
  * three dots, north; the height legend; the scale and OpenStreetMap's name. labels keep off.
  * the right ones move in with the panel */
 #define SQ_BOXES 4
+/* the 2.8" with its panel out: the legend and the scale side by side have no room to spare */
+#define LEGEND_TIGHT(u) (GFX_W == 320 && panel_shown(u))
 static box_t sq_box(const ui_t *u, int k)
 {
     const int r = view_right(u), lx = look_x(u);
@@ -514,7 +516,7 @@ static box_t sq_box(const ui_t *u, int k)
 #else
     case 1:  return (box_t){ lx - 4, 0, r - lx + 4, UNDER_TR + 18 };
 #endif
-    case 2:  return (box_t){ 0, GFX_H - 31, 150, 31 };
+    case 2:  return (box_t){ 0, GFX_H - 31, LEGEND_TIGHT(u) ? 130 : 150, 31 };
     default: return (box_t){ r - 100, GFX_H - 36, 100, 36 };
     }
 }
@@ -627,12 +629,15 @@ static int data_line(const ui_t *u, canvas_t *cv, int x, int y, const plane_t *p
 #define GEAR_Y(u) (GFX_H - 28 - GEAR_W)                /* over the three lines in that corner */
 #define NORTH_Y UNDER_TR
 #endif
+/* how the scope is worked, small in its corner: by a finger, or by BOOT */
+#define HOW_ZOOM  (RADAR_NO_GLASS ? "长按缩放" : "拖动缩放")
+#define HOW_OTHER (RADAR_NO_GLASS ? "双击选择" : "拨圈旋转")
 #define CLOCK_Y (NUDGE + (HUD_BIG ? 36 : 32))          /* under how the sky is: on the right it runs into the rim on the 2.8" */
 #define TITLE_F (HUD_BIG ? &FONT_MEDIUM : &FONT_SMALL) /* home's name in the top left corner */
 #define STATUS_Y (NUDGE + (HUD_BIG ? 24 : 21))         /* how the sky is, under it */
 /* the right edge of what is round the radar: where the panel starts, or the screen's edge without it */
 static inline int scope_edge(const ui_t *u) { return panel_shown(u) ? PX : GFX_W; }
-#define GEAR_SHOWN(u) (!UI_DESK || (!SEA_ON(u) && (!panel_shown(u) || !(u)->sel)))   /* the desk boards: a plane's card has its own three buttons there; the ships have none */
+#define GEAR_SHOWN(u) (!RADAR_NO_GLASS && (!UI_DESK || (!SEA_ON(u) && (!panel_shown(u) || !(u)->sel))))   /* the desk boards: a plane's card has its own three buttons there; the ships have none. no touch panel: never */
 
 #if RADAR_HAS_TOUCH
 // the radar's options: a cog in a button, in the bottom right corner (GEAR_X, GEAR_Y)
@@ -1389,6 +1394,7 @@ int drawer_hit(const ui_t *u, int x, int y)
 
 void drawer_tab(ui_t *u, canvas_t *cv)
 {
+    if (RADAR_NO_GLASS) return;
     if (!gfx_touches(cv, DRAWER_Y - 1, DRAWER_Y + DRAWER_H + 2)) return;
     const int in = panel_shown(u), pressed = ui_pressing(u) && u->t_hit == HIT_DOTS;
     const int x = drawer_x(u), y = DRAWER_Y, w = DRAWER_W + (in ? 0 : 8), h = DRAWER_H;   // in: on past the screen's edge
@@ -1440,7 +1446,7 @@ static void sq_chrome(ui_t *u, canvas_t *cv)
         float ty = UNDER_TR + 7.0f;
         gfx_tri(cv, nx + 0.5f, ty, nx + 6.5f, ty, nx + 3.5f, ty - 6.0f, ink, 240);
         micro_text(cv, nx + 9, UNDER_TR + 2, "北朝上", ink, 235, 1);
-        if (RADAR_HAS_TOUCH) micro_text(cv, right - 9 - micro_width("拖动缩放", 1), UNDER_TR + 13, "拖动缩放", dim, 220, 1);
+        if (RADAR_HAS_TOUCH) micro_text(cv, right - 9 - micro_width(HOW_ZOOM, 1), UNDER_TR + 13, HOW_ZOOM, dim, 220, 1);
     }
     if (gfx_touches(cv, GFX_H - 40, GFX_H)) {
         // bottom left: the height legend, the ships' kinds. on paper each dot has a dark edge: the light colours vanish otherwise
@@ -1456,7 +1462,7 @@ static void sq_chrome(ui_t *u, canvas_t *cv)
             if (classic) gfx_disc(cv, (float)x + 2, GFX_H - 8.5f, 3.2f, INK, 200);
             gfx_disc(cv, (float)x + 2, GFX_H - 8.5f, 2.2f, C[i], 255);
             micro_text(cv, x + 7, GFX_H - 11, L[i], dim, 220, 1);
-            x += 9 + micro_width(L[i], 1) + 4;
+            x += 9 + micro_width(L[i], 1) + (LEGEND_TIGHT(u) ? 1 : 4);
         }
         micro_text(cv, 9, GFX_H - 24, SEA_ON(u) ? "船舶" : "高度", classic ? CL_INK : C_QUIET, 220, 1);
         // bottom right: the scale, and whose map it is (its licence asks for that)
@@ -1722,7 +1728,10 @@ static void demo_card(ui_t *u, canvas_t *cv)
     int ww = font_width(&FONT_SMALL, why);
     if (ww > d.w - 12) ww = d.w - 12;
     font_text_clip(cv, &FONT_SMALL, cx - ww / 2, d.y + 10 + 5 * d.sc, why, demo_why_col(u), 245, d.w - 12);
-#if UI_WIFI_PAGE
+#if RADAR_NO_GLASS
+    const char *s = "请在电脑上设置 WiFi";
+    font_text(cv, &FONT_SMALL, cx - font_width(&FONT_SMALL, s) / 2, d.by + 5, s, classic ? CL_INK : C_PRIM, 255);
+#elif UI_WIFI_PAGE
     const int pressed = ui_pressing(u) && u->t_hit == HIT_WIFI;
     if (classic) map_button(cv, d.bx, d.by, d.bw, d.bh, "设置 WiFi", pressed ? 2 : 0);
     else button(cv, d.bx, d.by, d.bw, d.bh, "设置 WiFi", pressed ? 2 : 1);
@@ -1859,9 +1868,9 @@ static void corners(ui_t *u, canvas_t *cv)
         if (RADAR_HAS_TOUCH) {                         // how the fingers work it: both lines in their corner or neither
             const int y1 = yr - HUD_ROW, y2 = yr - 2 * HUD_ROW;
             const int x1 = rim_right(u, HUD_TOP(y1), HUD_BOT(y1)), x2 = rim_right(u, HUD_TOP(y2), HUD_BOT(y2));
-            if (HUD_R(u) - hud_width("拖动缩放") >= x1 && HUD_R(u) - hud_width("拨圈旋转") >= x2) {
-                hud_text(cv, HUD_R(u) - hud_width("拖动缩放"), y1, "拖动缩放", C_QUIET, 200);
-                hud_text(cv, HUD_R(u) - hud_width("拨圈旋转"), y2, "拨圈旋转", C_QUIET, 200);
+            if (HUD_R(u) - hud_width(HOW_ZOOM) >= x1 && HUD_R(u) - hud_width(HOW_OTHER) >= x2) {
+                hud_text(cv, HUD_R(u) - hud_width(HOW_ZOOM), y1, HOW_ZOOM, C_QUIET, 200);
+                hud_text(cv, HUD_R(u) - hud_width(HOW_OTHER), y2, HOW_OTHER, C_QUIET, 200);
             }
         }
     }
@@ -1912,7 +1921,10 @@ static int btn_x(int i) { return TX - 3 + i * (BTN_W + 3); }
 static void buttons(ui_t *u, canvas_t *cv, const char *a, const char *b, const char *c, int lit)
 {
     if (!gfx_touches(cv, BTN_Y - 1, BTN_Y + BTN_H + 1)) return;
-#if RADAR_HAS_TOUCH
+#if RADAR_NO_GLASS
+    (void)a; (void)b; (void)c; (void)lit;
+    key_hint(cv, btn_x(0), BTN_Y, 3 * BTN_W + 6, "双击：下一架", "长按：换范围");
+#elif RADAR_HAS_TOUCH
     const char *L[3] = { a, b, c };
     for (int i = 0; i < 3; i++) {
         int pressed = ui_pressing(u) && u->t_hit == HIT_BTN + i;
@@ -1940,6 +1952,11 @@ static void buttons(ui_t *u, canvas_t *cv, const char *a, const char *b, const c
 void list_set_buttons(ui_t *u, canvas_t *cv)
 {
     if (!gfx_touches(cv, BTN_Y - 1, BTN_Y + BTN_H + 1)) return;
+#if RADAR_NO_GLASS
+    if (u->view == VIEW_MAIN && u->cfg.look == LOOK_WEATHER) key_hint(cv, TX - 3, BTN_Y, 2 * BTN2_W + 3, "双击：下一页", "单击：换功能");
+    else key_hint(cv, TX - 3, BTN_Y, 2 * BTN2_W + 3, "双击：看飞机", "长按：换范围");
+    return;
+#endif
     const int gear = u->view == VIEW_MAIN && !square_look(u) && u->cfg.look != LOOK_WEATHER;
     const int x = TX - 3, x1 = gear ? GEAR_X(u) - 3 : TX - 3 + 2 * BTN2_W + 3;
     button(cv, x, BTN_Y, x1 - x, BTN_H, "列表", ui_pressing(u) && u->t_hit == HIT_BTN + 1 ? 2 : 0);
@@ -2612,10 +2629,11 @@ void boot_card(const ui_t *u, canvas_t *cv, int cx)
     const int bw = 156, bh = 32, bx = cx - bw / 2, by = SCY + 40;
     if (!gfx_touches(cv, by, by + bh)) return;
     chamfer_box(cv, bx, by, bw, bh, C_BG0, 220, C_FOCUS, 230);
-    const char *t1 = "画面不对？请按 BOOT 键";
+    const char *t1 = RADAR_NO_GLASS ? "按一下 BOOT 键：换功能" : "画面不对？请按 BOOT 键";
     micro_text(cv, cx - micro_width(t1, 1) / 2, by + 6, t1, C_FOCUS, 250, 1);
     char t2[64];
-    snprintf(t2, sizeof t2, "当前：%s", ui_screen_name);
+    if (RADAR_NO_GLASS) snprintf(t2, sizeof t2, "双击：选择   长按：换范围");
+    else snprintf(t2, sizeof t2, "当前：%s", ui_screen_name);
     micro_text(cv, cx - micro_width(t2, 1) / 2, by + 17, t2, C_DIM, 235, 1);
     int left = (int)((float)(bw - 16) * (float)(UI_SCREEN_PICK_MS - u->now) / (float)UI_SCREEN_PICK_MS);
     gfx_fill(cv, bx + 8, by + bh - 5, left, 1, C_FOCUS, 200);

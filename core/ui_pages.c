@@ -1085,7 +1085,7 @@ void cal_draw(ui_t *u, canvas_t *cv)
     int ty = CAL_PT[s][1] <= GFX_H / 2 ? GFX_H / 2 + 26 : GFX_H / 2 - 66;
     const char *t1 = "触摸校准";
     micro_text(cv, GFX_W / 2 - micro_width(t1, 2) / 2, ty, t1, C_FOCUS, 250, 2);
-    const char *t2 = "用指甲按住十字中心不放";
+    const char *t2 = "按住十字中心一秒，再松手";
     micro_text(cv, GFX_W / 2 - micro_width(t2, 1) / 2, ty + 20, t2, C_DIM, 235, 1);
     snprintf(buf, sizeof buf, "第 %d 点，共 %d 点", s + 1, CAL_POINTS);
     micro_text(cv, GFX_W / 2 - micro_width(buf, 1) / 2, ty + 34, buf, C_PRIM, 240, 1);

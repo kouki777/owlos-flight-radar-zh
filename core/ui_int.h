@@ -538,8 +538,8 @@ float moon_phase(uint32_t utc);                      /* 0 new, 0.5 full */
  * over the panel's corner when it is out; no look button, the desk's tiles are the looks; the panel a drawer, only
  * its tab showing, three dots in the middle of the right edge, or of the drawer's edge while it is out. the dots
  * are small, the finger's room is not: a wide band down the edge (ui_scope.c drawer_hit) */
-#define DESK_HOME_W (GFX_H >= 320 ? 36 : 26)
-#define DESK_HOME_H (GFX_H >= 320 ? 28 : 22)
+#define DESK_HOME_W (GFX_H >= 320 ? 36 : RADAR_NO_GLASS ? 36 : 26)   /* no touch panel: the clock stands there */
+#define DESK_HOME_H (GFX_H >= 320 ? 28 : RADAR_NO_GLASS ? 17 : 22)
 #define DESK_HOME_X (GFX_W - 2 - DESK_HOME_W)
 #define DESK_HOME_Y 2
 #define DESK_HOME_ZX (DESK_HOME_X - 10)              /* a tap goes home from the corner, not only from the button */
@@ -561,6 +561,13 @@ static inline int  drawer_hit(const ui_t *u, int x, int y) { (void)u; (void)x; (
 #endif
 void ui_open_look(ui_t *u, ui_cmd_t *cmd, int look); /* the radar's screen in that look (ui.c) */
 void ui_open_sea(ui_t *u, ui_cmd_t *cmd);           /* the radar's scope with the ships round home on it (ui.c) */
+#if RADAR_NO_GLASS
+/* the desk's apps by BOOT, in the order it goes thru them. DP_DESK the desk itself */
+enum { DP_DESK, DP_RADAR, DP_MAP, DP_WEATHER, DP_SKY, DP_SHIPS, DP_SCAN, DP_N };
+int  desk_page(const ui_t *u);                       /* the one on the screen */
+void desk_go(ui_t *u, ui_cmd_t *cmd, int page);
+void key_hint(canvas_t *cv, int x, int y, int w, const char *two, const char *held);   /* where buttons would be: what BOOT does */
+#endif
 int  desk_covering(const ui_t *u);                   /* an app opening: the desk is drawn once more, its tile pressed */
 void desk_frame(ui_t *u);                            /* once a frame, before the strips */
 void desk_draw(ui_t *u, canvas_t *cv);               /* a strip: reads what desk_frame worked out */
