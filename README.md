@@ -34,14 +34,14 @@
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/screen-radar.png" alt="雷达"><br><b>雷达</b><br><sub>附近飞机的位置、尾迹和高度分色，范围 2 到 250 公里</sub></td>
-    <td width="33%"><img src="docs/images/screen-route.png" alt="飞机详情"><br><b>飞机详情</b><br><sub>机型、注册号、中文航空公司名、升降率、风和应答机编码</sub></td>
-    <td width="33%"><img src="docs/images/screen-weather.png" alt="天气"><br><b>天气</b><br><sub>一圈就是 24 小时：云、雨、风、气温、气压和空气质量</sub></td>
+    <td width="33%" valign="top"><img src="docs/images/screen-radar.png" alt="雷达"><br><b>雷达</b><br><sub>附近飞机的位置、尾迹和高度分色，范围 2 到 250 公里</sub></td>
+    <td width="33%" valign="top"><img src="docs/images/screen-route.png" alt="飞机详情"><br><b>飞机详情</b><br><sub>机型、注册号、中文航空公司名、升降率、风和应答机编码</sub></td>
+    <td width="33%" valign="top"><img src="docs/images/screen-weather.png" alt="天气"><br><b>天气</b><br><sub>一圈就是 24 小时：云、雨、风、气温、气压和空气质量</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/images/screen-sky.png" alt="星空"><br><b>星空</b><br><sub>此刻头顶的星座、行星、太阳和月亮，由板子自己计算</sub></td>
-    <td><img src="docs/images/screen-ships.png" alt="船舶"><br><b>船舶</b><br><sub>附近船只的船名、类型、航速和状态</sub></td>
-    <td><img src="docs/images/screen-wifi.png" alt="无线扫描"><br><b>无线扫描</b><br><sub>周围 2.4 GHz Wi-Fi 的信号和拥挤程度，并推荐信道</sub></td>
+    <td valign="top"><img src="docs/images/screen-sky.png" alt="星空"><br><b>星空</b><br><sub>此刻头顶的星座、行星、太阳和月亮，由板子自己计算</sub></td>
+    <td valign="top"><img src="docs/images/screen-ships.png" alt="船舶"><br><b>船舶</b><br><sub>附近船只的船名、类型、航速和状态</sub></td>
+    <td valign="top"><img src="docs/images/screen-wifi.png" alt="无线扫描"><br><b>无线扫描</b><br><sub>周围 2.4 GHz Wi-Fi 的信号和拥挤程度，并推荐信道</sub></td>
   </tr>
 </table>
 

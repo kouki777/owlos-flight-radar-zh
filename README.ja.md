@@ -37,14 +37,14 @@ USB につないで Wi-Fi を設定すると、2.8 インチの小さな画面�
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/screen-radar.png" alt="レーダー"><br><b>レーダー</b><br><sub>近くの機体の位置、航跡、高度別の色分け。表示範囲は 2〜250 km</sub></td>
-    <td width="33%"><img src="docs/images/screen-route.png" alt="機体情報"><br><b>機体情報</b><br><sub>機種、登録記号、中国語の航空会社名、昇降率、風、スコーク</sub></td>
-    <td width="33%"><img src="docs/images/screen-weather.png" alt="天気"><br><b>天気</b><br><sub>一周が 24 時間。雲、雨、風、気温、気圧、大気質をまとめて表示</sub></td>
+    <td width="33%" valign="top"><img src="docs/images/screen-radar.png" alt="レーダー"><br><b>レーダー</b><br><sub>近くの機体の位置、航跡、高度別の色分け。表示範囲は 2〜250 km</sub></td>
+    <td width="33%" valign="top"><img src="docs/images/screen-route.png" alt="機体情報"><br><b>機体情報</b><br><sub>機種、登録記号、中国語の航空会社名、昇降率、風、スコーク</sub></td>
+    <td width="33%" valign="top"><img src="docs/images/screen-weather.png" alt="天気"><br><b>天気</b><br><sub>一周が 24 時間。雲、雨、風、気温、気圧、大気質をまとめて表示</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/images/screen-sky.png" alt="星空"><br><b>星空</b><br><sub>いま頭上にある星座、惑星、太陽と月。計算はボード内で完結</sub></td>
-    <td><img src="docs/images/screen-ships.png" alt="船舶"><br><b>船舶</b><br><sub>近くの船の名前、種類、速力、状態</sub></td>
-    <td><img src="docs/images/screen-wifi.png" alt="電波スキャン"><br><b>電波スキャン</b><br><sub>周囲の 2.4 GHz Wi-Fi の強さと混み具合、おすすめチャンネル</sub></td>
+    <td valign="top"><img src="docs/images/screen-sky.png" alt="星空"><br><b>星空</b><br><sub>いま頭上にある星座、惑星、太陽と月。計算はボード内で完結</sub></td>
+    <td valign="top"><img src="docs/images/screen-ships.png" alt="船舶"><br><b>船舶</b><br><sub>近くの船の名前、種類、速力、状態</sub></td>
+    <td valign="top"><img src="docs/images/screen-wifi.png" alt="電波スキャン"><br><b>電波スキャン</b><br><sub>周囲の 2.4 GHz Wi-Fi の強さと混み具合、おすすめチャンネル</sub></td>
   </tr>
 </table>
 
