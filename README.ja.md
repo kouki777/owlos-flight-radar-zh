@@ -81,6 +81,10 @@ USB につないで Wi-Fi を設定すると、2.8 インチの小さな画面�
 
 **ESP32-2432S028R**（通称 CYD、Cheap Yellow Display）と、**データ通信に対応した** micro-USB ケーブル 1 本です。
 
+<p align="center"><img src="docs/images/photo.jpg" alt="実機の写真：透明ケースに入れた ESP32-2432S028R の画面に、中国語版のフライトレーダーが表示されている" width="82%"></p>
+
+<p align="center"><sub>実機の写真です。プライバシー保護のため、地名とレーダー円内の地図にはモザイクをかけています。</sub></p>
+
 | 項目 | 仕様 |
 | --- | --- |
 | チップ | ESP32 デュアルコア 240 MHz、フラッシュ 4 MB、PSRAM 不要 |

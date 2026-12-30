@@ -78,6 +78,10 @@
 
 **ESP32-2432S028R**，也叫 CYD（Cheap Yellow Display）。另外只需要一根**能传数据**的 micro-USB 线。
 
+<p align="center"><img src="docs/images/photo.jpg" alt="实机照片：手里拿着装在透明外壳里的 ESP32-2432S028R，屏幕上是中文飞机雷达" width="82%"></p>
+
+<p align="center"><sub>实机照片。为保护隐私，地名和雷达圆盘里的地图已打码。</sub></p>
+
 | 项目 | 规格 |
 | --- | --- |
 | 芯片 | ESP32 双核 240 MHz，4 MB 闪存，不需要 PSRAM |
