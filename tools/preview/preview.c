@@ -950,6 +950,74 @@ static void desk_shots(void)
 #endif
 
 /* every page of the 2.8" in Chinese, opened directly */
+/* the pictures of the README: raw 565 frames, one after another, and a line of text for each scene. the planes, ships
+ * and networks are made up (core/demo.c), nobody's sky is in them */
+static FILE *film_f;
+static void film_frame(void)
+{
+    render();
+    for (int i = 0; i < GFX_PW * GFX_PH; i++) { uint16_t v = frame565[i]; v = (uint16_t)(v >> 8 | v << 8); fwrite(&v, 2, 1, film_f); }
+}
+static void film_names(void)
+{
+    static const struct { const char *was, *is, *type; } FL[] = { { "OWL77H", "ANA87", "B77W" }, { "OWL205", "JAL513", "B738" }, { "OWL310", "CES539", "A21N" },
+        { "OWL501", "SKY712", "B738" }, { "OWL620", "UAL837", "B789" }, { "OWL101", "APJ122", "A320" }, { "OWL412", "CPA548", "A333" }, { "OWL733", "THA640", "A359" } };
+    for (int k = 0; k < 8; k++) { int i = find(FL[k].was); if (i >= 0) { snprintf(sky.p[i].flight, sizeof sky.p[i].flight, "%s", FL[k].is); snprintf(sky.p[i].type, sizeof sky.p[i].type, "%s", FL[k].type); } }
+}
+static void film_run(float seconds)                  // 12 frames a second, the planes fly on
+{
+    static int tick;
+    for (int n = (int)(seconds * 12 + 0.5f); n > 0; n--) {
+        const uint32_t was = t_ms / 1000u;
+        t_ms += (uint32_t)(tick++ % 3 == 2 ? 84 : 83);
+        if (t_ms / 1000u != was) { const uint32_t at = t_ms; t_ms = was * 1000u; fly(1); t_ms = at; film_names(); }
+        ui.now = t_ms;
+        film_frame();
+    }
+}
+static void film_look(int look) { ui.view = VIEW_MAIN; ui.cfg.look = (uint8_t)look; ui.sel = 0; ui.sea_on = 0; ui.sea_sel = 0; ui.toast_until = 0; ui.desk.trans_at = 0; }
+
+static void film_pick(const char *flight) { const int i = find(flight); if (i >= 0) { ui.sel = sky.p[i].icao; ui.bare = 0; } }
+
+static void film_shots(const char *path)
+{
+    static weather_t w;
+    const uint32_t utc = 1798453200u;
+    int rx, ry;
+    film_f = fopen(path, "wb");
+    if (!film_f) return;
+#define SCENE(name) printf("%s %ld\n", name, ftell(film_f) / (GFX_PW * GFX_PH * 2))
+    tile_at(1, 0, &rx, &ry);
+    stormy_day(&w, utc);
+    w.utc_min = 540;
+    ui.cfg.range = 40; ui.alerts = 0; ui.net.demo = 0; ui.net.configured = ui.net.wifi = 1; ui.net.rssi = -58; ui.net.utc = utc; ui.started = 1;
+    snprintf(ui.net.ssid, sizeof ui.net.ssid, "HomeNet"); snprintf(ui.net.ip, sizeof ui.net.ip, "192.168.0.100"); snprintf(ui.net.server, sizeof ui.net.server, "ADSB.LOL");
+    snprintf(ui.home_cc, sizeof ui.home_cc, "jp");
+    ui.net.bytes_in = 18400000u; ui.net.bytes_out = 1930000u; ui.wx = &w; ui.cfg.alt_unit = 1;
+    ui.cfg.theme = 1; ui_set_theme(&ui, 1);
+    for (int k = 0; k < NSRCS; k++) { if (k == NSRC_FI || k == NSRC_OSM) continue; ask(k, t_ms); answer(k, 200, 240, 3000u); }
+    t_ms = 3u * 3600000u + 12u * 60000u;
+    sail(); ui.sea = &sea; fly(60); film_names();
+    ui.view = VIEW_DESK; ui.desk.shown = 0; render(); t_ms += 3000u; ui.toast_until = 0;
+    SCENE("desk"); film_run(3.0f);
+    { ui_cmd_t cmd; memset(&cmd, 0, sizeof cmd); ui_touch(&ui, 1, rx, ry, 0, 0, t_ms, &cmd); film_run(0.34f); }
+    { ui_cmd_t cmd; memset(&cmd, 0, sizeof cmd); ui_touch(&ui, 0, rx, ry, 0, 0, t_ms, &cmd); }
+    film_look(LOOK_RADAR); ui.bare = 1; SCENE("radar"); film_run(3.6f);
+    { int i = find("JAL513"); if (i >= 0) { snprintf(sky.p[i].orig, 4, "HND"); snprintf(sky.p[i].dest, 4, "CTS"); } }
+    film_pick("ANA87"); SCENE("plane"); film_run(2.8f);
+    film_pick("JAL513"); SCENE("plane2"); film_run(2.2f);
+    film_look(LOOK_WEATHER); ui.bare = 1; ui.wx_page = 0; SCENE("weather"); film_run(3.2f);
+    ui.view = VIEW_SKY; ui.dome_sel = 0; ui.dome_page = 0; SCENE("sky"); film_run(3.0f);
+    film_look(LOOK_RADAR); ui.bare = 1; ui.sea_on = 1; sail(); SCENE("ships"); film_run(3.0f);
+    ui.sea_on = 0; ui.view = VIEW_AIR; ui.air_page = 1; air_listen(6, 0); SCENE("wifi"); film_run(2.4f);
+    ui.air = NULL; film_look(LOOK_RADAR); ui.bare = 1; ui.toast_until = 0;
+    SCENE("colours");
+    static const uint8_t T[] = { 0, 2, 4, 3, 1 };
+    for (int k = 0; k < 5; k++) { ui.cfg.theme = T[k]; ui_set_theme(&ui, T[k]); film_run(k < 4 ? 0.85f : 1.6f); }
+    SCENE("end");
+    fclose(film_f);
+}
+
 static void zh_shots(void)
 {
     static weather_t w;
@@ -1044,6 +1112,7 @@ int main(int argc, char **argv)
 #else
     if (desk) { desk_shots(); return 0; }
     if (argc > 2 && !strcmp(argv[2], "zh")) { zh_shots(); return 0; }
+    if (argc > 2 && !strcmp(argv[2], "film")) { film_shots(argv[1]); return 0; }
 #endif
 #endif
 
