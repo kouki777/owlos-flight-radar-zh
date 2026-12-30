@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/kouki777/owlos-flight-radar-zh/releases/latest"><img src="docs/images/hero-zh.png" alt="头顶的飞机，桌上的雷达。ESP32-2432S028R 小屏上运行的中文飞机雷达" width="100%"></a>
+  <a href="downloads/"><img src="docs/images/hero-zh.png" alt="头顶的飞机，桌上的雷达。ESP32-2432S028R 小屏上运行的中文飞机雷达" width="100%"></a>
 </p>
 
 <p align="center">
@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kouki777/owlos-flight-radar-zh/releases/latest"><img src="https://img.shields.io/badge/下载-v0.18.1--zh.1-62f08c?style=flat-square&labelColor=0b1a12" alt="下载"></a>
+  <a href="downloads/"><img src="https://img.shields.io/badge/下载-v0.18.1--zh.1-62f08c?style=flat-square&labelColor=0b1a12" alt="下载"></a>
   <img src="https://img.shields.io/badge/板子-ESP32--2432S028R-ffb73d?style=flat-square&labelColor=0b1a12" alt="板子 ESP32-2432S028R">
   <img src="https://img.shields.io/badge/ESP--IDF-5.5-62f08c?style=flat-square&labelColor=0b1a12" alt="ESP-IDF 5.5">
   <a href="LICENSE"><img src="https://img.shields.io/badge/代码-MIT-62f08c?style=flat-square&labelColor=0b1a12" alt="MIT"></a>
@@ -93,7 +93,7 @@
 
 ### Windows
 
-1. 在 [Releases](https://github.com/kouki777/owlos-flight-radar-zh/releases/latest) 下载 `flight-radar-zh-v0.18.1-zh.1-windows.zip`，**先解压**。
+1. 下载 **[flight-radar-zh-v0.18.1-zh.1-windows.zip](https://github.com/kouki777/owlos-flight-radar-zh/raw/main/downloads/flight-radar-zh-v0.18.1-zh.1-windows.zip)**，**先解压**。
 2. 用 USB 线接上板子，双击 `1-烧录雷达.bat`，核对窗口里显示的串口。
 3. 看到提示后**按住板子背面的 BOOT**，出现“可以松手”再放开。烧录需要 5 到 15 分钟，中途不要拔线。
 4. 看一眼屏幕颜色是否正常，然后校准触摸：用指甲按住十字中心约一秒，**松手**后跳到下一个，一共五个。
@@ -103,7 +103,7 @@
 
 ### macOS / Linux
 
-下载 `flight-radar-zh-v0.18.1-zh.1-merged.bin`，按住 BOOT 再按一下 RST 进入下载模式，然后：
+下载 **[flight-radar-zh-v0.18.1-zh.1-merged.bin](https://github.com/kouki777/owlos-flight-radar-zh/raw/main/downloads/flight-radar-zh-v0.18.1-zh.1-merged.bin)**，按住 BOOT 再按一下 RST 进入下载模式，然后：
 
 ```bash
 pip install esptool
@@ -170,7 +170,8 @@ core/            界面、解析和绘制，纯 C，不依赖具体板子
   zh_fonts.c     中文字库（自动生成）
   zh_airlines.c  航空公司中文名
 firmware/        ESP-IDF 固件：屏幕、触摸、Wi-Fi、存储
-flasher/         Windows 烧录脚本（固件放在 Releases）
+flasher/         Windows 烧录脚本
+downloads/       打包好的固件和校验值
 tools/preview/   在电脑上渲染每一页
 tools/zh/        下载字体、重新生成中文字库
 ```

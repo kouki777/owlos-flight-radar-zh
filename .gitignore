@@ -12,6 +12,6 @@ tools/*/obj/
 __pycache__/
 .vs/
 .vscode/
-# 烧录包里的固件和日志只放在 Release，不进仓库
+# 解压出来的固件和日志不进仓库，打包好的在 downloads/
 flasher/firmware/
 flasher/logs/

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/kouki777/owlos-flight-radar-zh/releases/latest"><img src="docs/images/hero-ja.png" alt="頭上の空を、机の上に。ESP32-2432S028R で動く中国語版フライトレーダー" width="100%"></a>
+  <a href="downloads/"><img src="docs/images/hero-ja.png" alt="頭上の空を、机の上に。ESP32-2432S028R で動く中国語版フライトレーダー" width="100%"></a>
 </p>
 
 <p align="center">
@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kouki777/owlos-flight-radar-zh/releases/latest"><img src="https://img.shields.io/badge/ダウンロード-v0.18.1--zh.1-62f08c?style=flat-square&labelColor=0b1a12" alt="ダウンロード"></a>
+  <a href="downloads/"><img src="https://img.shields.io/badge/ダウンロード-v0.18.1--zh.1-62f08c?style=flat-square&labelColor=0b1a12" alt="ダウンロード"></a>
   <img src="https://img.shields.io/badge/ボード-ESP32--2432S028R-ffb73d?style=flat-square&labelColor=0b1a12" alt="ボード ESP32-2432S028R">
   <img src="https://img.shields.io/badge/ESP--IDF-5.5-62f08c?style=flat-square&labelColor=0b1a12" alt="ESP-IDF 5.5">
   <a href="LICENSE"><img src="https://img.shields.io/badge/コード-MIT-62f08c?style=flat-square&labelColor=0b1a12" alt="MIT"></a>
@@ -96,7 +96,7 @@ USB につないで Wi-Fi を設定すると、2.8 インチの小さな画面�
 
 ### Windows
 
-1. [Releases](https://github.com/kouki777/owlos-flight-radar-zh/releases/latest) から `flight-radar-zh-v0.18.1-zh.1-windows.zip` をダウンロードし、**必ず展開**します。
+1. **[flight-radar-zh-v0.18.1-zh.1-windows.zip](https://github.com/kouki777/owlos-flight-radar-zh/raw/main/downloads/flight-radar-zh-v0.18.1-zh.1-windows.zip)** をダウンロードし、**必ず展開**します。
 2. ボードを USB でつなぎ、`1-烧录雷达.bat`（書き込み）をダブルクリックして、表示されたポートを確認します。`Y` で進みます。
 3. 黄色い案内が出たら、**ボード裏面の BOOT を押し続けます**。緑色で「可以松手」（離してよい）と出たら離します。書き込みは 5〜15 分ほどかかります。途中でケーブルを抜かないでください。
 4. 画面の色が正常なら `Y`、おかしければ `N` を入力します。続いてタッチの調整です。十字の中心を爪で約 1 秒押し、**指を離すと**次の十字に進みます。全部で 5 か所です。
@@ -106,7 +106,7 @@ Wi-Fi や場所をあとから変えるときは `2-改WiFi或位置.bat` を使
 
 ### macOS / Linux
 
-`flight-radar-zh-v0.18.1-zh.1-merged.bin` をダウンロードし、BOOT を押したまま RST を一度押してダウンロードモードにしてから、次を実行します。
+**[flight-radar-zh-v0.18.1-zh.1-merged.bin](https://github.com/kouki777/owlos-flight-radar-zh/raw/main/downloads/flight-radar-zh-v0.18.1-zh.1-merged.bin)** をダウンロードし、BOOT を押したまま RST を一度押してダウンロードモードにしてから、次を実行します。
 
 ```bash
 pip install esptool
@@ -173,7 +173,8 @@ core/            画面、解析、描画。ボードに依存しない C のみ
   zh_fonts.c     漢字フォント（自動生成）
   zh_airlines.c  航空会社の中国語名
 firmware/        ESP-IDF のファームウェア：液晶、タッチ、Wi-Fi、保存
-flasher/         Windows 用の書き込みスクリプト（本体は Releases）
+flasher/         Windows 用の書き込みスクリプト
+downloads/       ビルド済みファームウェアとチェックサム
 tools/preview/   PC で全ページを描画
 tools/zh/        フォントの取得と再生成
 ```

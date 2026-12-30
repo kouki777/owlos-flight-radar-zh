@@ -1,0 +1,2 @@
+7ba9162c1b96c080a0f0aa31be69b22b9d445a3132c3ff8a981e5144ffbaf229  flight-radar-zh-v0.18.1-zh.1-windows.zip
+d056934970880743afc5715458aded0a889b931aaea53583b489656e75a93d4e  flight-radar-zh-v0.18.1-zh.1-merged.bin
