@@ -1,0 +1,17 @@
+firmware/build/
+firmware/build_*/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+firmware/dependencies.lock
+tools/preview/build/
+tools/preview/tiles/
+tools/zh/fonts/
+tools/*/bin/
+tools/*/obj/
+__pycache__/
+.vs/
+.vscode/
+# 烧录包里的固件和日志只放在 Release，不进仓库
+flasher/firmware/
+flasher/logs/

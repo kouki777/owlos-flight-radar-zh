@@ -1,0 +1,8 @@
+# the Waveshare ESP32-S3-Touch-LCD-7 and -7B (chipguyhere), read after sdkconfig.defaults.layer (the
+# moving layer's memory, which the 5" CrowPanels share). what is the Waveshare boards' alone:
+# a crash leaves its core dump in the flash (partitions_wave7.csv), for idf.py coredump-info afterwards:
+# the board is often running with nobody on its serial port. both boards have 8 MB or more
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_wave7.csv"
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
